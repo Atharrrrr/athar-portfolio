@@ -250,6 +250,19 @@ body::-webkit-scrollbar { display: none; }
     transform: translateY(-2px);
 }
 #contact .sim-btn svg { width: 20px; height: 20px; }
+#contact .sim-desc {
+    font-size: 0.95rem;
+    color: #475569;
+    line-height: 1.6;
+    margin-bottom: 20px;
+    font-weight: 400;
+}
+.contact-divider {
+    border: 0;
+    height: 1px;
+    background: #cbd5e1;
+    margin: 32px 0 24px;
+}
 
 /* ── YOLO DETECTION LABELS (CSS2D) ───────────────────────────────────────── */
 .det-label {
@@ -429,6 +442,8 @@ body::-webkit-scrollbar { display: none; }
     #contact .headline        { font-size: 0.7rem; margin-bottom: 5px; }
     #contact .contact-links   { gap: 3px; }
     #contact .contact-links a { font-size: 0.52rem; }
+    .contact-divider          { margin: 6px 0 5px; }
+    #contact .sim-desc        { font-size: 0.5rem; line-height: 1.3; margin-bottom: 4px; }
     #contact .sim-btn         { font-size: 0.52rem; padding: 5px 8px; margin-top: 4px; pointer-events: auto; }
 
     #sim-controls {
