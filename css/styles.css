@@ -360,7 +360,7 @@ body::-webkit-scrollbar { display: none; }
     display: none;
 }
 
-@media (max-width: 900px) and (orientation: portrait) {
+@media (max-width: 900px) and (orientation: portrait) and (pointer: coarse) {
     #rotate-prompt {
         display: flex;
         position: fixed;
@@ -398,7 +398,7 @@ body::-webkit-scrollbar { display: none; }
     }
 }
 
-@media (max-width: 900px) and (orientation: landscape) {
+@media (max-width: 900px) and (orientation: landscape) and (pointer: coarse) {
     #canvas-container { pointer-events: none; }
 
     .overlay-card {
