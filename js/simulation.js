@@ -111,8 +111,12 @@ export function initSimulation({
         simSpeed = 0;
     }
 
-    document.getElementById('start-sim-btn').addEventListener('click', enterSim);
-    document.getElementById('exit-sim-btn').addEventListener('click',  exitSim);
+    const startBtn = document.getElementById('start-sim-btn');
+    const exitBtn  = document.getElementById('exit-sim-btn');
+    startBtn.addEventListener('click',      enterSim);
+    startBtn.addEventListener('touchstart', e => { e.preventDefault(); enterSim(); }, { passive: false });
+    exitBtn.addEventListener('click',       exitSim);
+    exitBtn.addEventListener('touchstart',  e => { e.preventDefault(); exitSim();  }, { passive: false });
 
     // ── PER-FRAME TICK ────────────────────────────────────────────────────────
     /**
