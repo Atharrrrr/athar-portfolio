@@ -124,7 +124,9 @@ export function startLoop(deps) {
         s8El.style.opacity      = (ramp(sp, 0.93, 0.94) * (1 - ramp(sp, 0.95, 0.96))).toFixed(3);
         const contactOpacity    = ramp(sp, 0.96, 0.975);
         contactEl.style.opacity = contactOpacity.toFixed(3);
-        contactEl.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
+        if (!window.matchMedia('(pointer: coarse)').matches) {
+            contactEl.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
+        }
 
         // ── SCENE TRANSITION PROGRESS VALUES ────────────────────────────────────
         const lidarP    = ramp(sp, 0.20, 0.37);
