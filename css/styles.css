@@ -405,8 +405,8 @@ body::-webkit-scrollbar { display: none; }
     .overlay-card {
         left: 8px;
         right: auto;
-        width: 210px;
-        padding: 10px 12px;
+        width: 190px;
+        padding: 9px 11px;
         top: 50%;
         transform: translateY(-50%);
         border-radius: 8px;
@@ -415,10 +415,10 @@ body::-webkit-scrollbar { display: none; }
         overflow: hidden;
     }
 
-    .overlay-card .tag      { font-size: 0.42rem; margin-bottom: 3px; letter-spacing: 1px; }
-    .overlay-card .headline { font-size: 0.62rem; margin-bottom: 5px; line-height: 1.2; }
-    .overlay-card p         { font-size: 0.54rem; line-height: 1.35; }
-    .overlay-card p + p     { margin-top: 0.22em; }
+    .overlay-card .tag      { font-size: 0.38rem; margin-bottom: 3px; letter-spacing: 1px; }
+    .overlay-card .headline { font-size: 0.58rem; margin-bottom: 4px; line-height: 1.2; }
+    .overlay-card p         { font-size: 0.5rem;  line-height: 1.35; }
+    .overlay-card p + p     { margin-top: 0.2em; }
 
     #bio .name        { font-size: 0.42rem; margin-bottom: 3px; }
     #bio .headline    { font-size: 0.65rem; margin-bottom: 5px; }
