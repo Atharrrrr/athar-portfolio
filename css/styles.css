@@ -414,6 +414,7 @@ body::-webkit-scrollbar { display: none; }
 
 @media (max-width: 900px) and (orientation: landscape) and (pointer: coarse) {
     #canvas-container { pointer-events: none; }
+    #canvas-container canvas { pointer-events: none; }
 
     .overlay-card {
         left: 8px;
