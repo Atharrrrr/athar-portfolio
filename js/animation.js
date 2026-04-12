@@ -125,8 +125,7 @@ export function startLoop(deps) {
         const contactOpacity    = ramp(sp, 0.96, 0.975);
         contactEl.style.opacity = contactOpacity.toFixed(3);
         if (window.matchMedia('(pointer: coarse)').matches) {
-            contactEl.style.pointerEvents = 'none';
-            document.getElementById('start-sim-btn').style.pointerEvents = 'auto';
+            contactEl.style.pointerEvents = contactOpacity > 0.1 ? 'auto' : 'none';
         } else {
             contactEl.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
         }
