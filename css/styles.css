@@ -356,48 +356,85 @@ body::-webkit-scrollbar { display: none; }
     backdrop-filter: blur(8px);
 }
 
-@media (max-width: 600px) {
+#rotate-prompt {
+    display: none;
+}
+
+@media (max-width: 900px) and (orientation: portrait) {
+    #rotate-prompt {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: #0f172a;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+    }
+    .rotate-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 24px;
+        padding: 40px;
+        text-align: center;
+    }
+    .rotate-inner svg {
+        width: 56px;
+        height: 56px;
+        color: #f59e0b;
+        animation: rotatePulse 2s ease-in-out infinite;
+    }
+    .rotate-inner p {
+        color: #94a3b8;
+        font-size: 1rem;
+        font-weight: 500;
+        line-height: 1.6;
+        max-width: 260px;
+    }
+    @keyframes rotatePulse {
+        0%, 100% { transform: rotate(0deg);   opacity: 0.7; }
+        50%       { transform: rotate(90deg);  opacity: 1;   }
+    }
+}
+
+@media (max-width: 900px) and (orientation: landscape) {
     #canvas-container { pointer-events: none; }
 
     .overlay-card {
         left: 12px;
-        right: 12px;
-        width: auto;
-        max-width: none;
-        padding: 14px 14px;
-        top: 12px;
-        bottom: auto;
-        transform: none;
-        border-radius: 10px;
+        right: auto;
+        width: 340px;
+        padding: 20px 22px;
+        top: 50%;
+        transform: translateY(-50%);
+        border-radius: 12px;
         pointer-events: none;
-        max-height: 34vh;
-        overflow: hidden;
     }
 
-    .overlay-card .tag      { font-size: 0.58rem; margin-bottom: 5px; letter-spacing: 2px; }
-    .overlay-card .headline { font-size: 0.92rem; margin-bottom: 7px; line-height: 1.25; }
-    .overlay-card p         { font-size: 0.74rem; line-height: 1.45; }
-    .overlay-card p + p     { margin-top: 0.35em; }
+    .overlay-card .tag      { font-size: 0.6rem;  margin-bottom: 7px; }
+    .overlay-card .headline { font-size: 1rem;    margin-bottom: 10px; line-height: 1.25; }
+    .overlay-card p         { font-size: 0.78rem; line-height: 1.5; }
+    .overlay-card p + p     { margin-top: 0.4em; }
 
-    #bio .name        { font-size: 0.58rem; margin-bottom: 6px; }
-    #bio .headline    { font-size: 0.95rem; margin-bottom: 8px; }
-    #bio .scroll-hint { font-size: 0.58rem; margin-top: 8px; }
+    #bio .name        { font-size: 0.6rem;  margin-bottom: 8px; }
+    #bio .headline    { font-size: 1.05rem; margin-bottom: 10px; }
+    #bio .scroll-hint { font-size: 0.62rem; margin-top: 12px; }
 
-    #contact .profile-pic     { width: 44px; height: 44px; margin-bottom: 6px; }
-    #contact .tag             { margin-bottom: 6px; }
-    #contact .headline        { font-size: 1.1rem; margin-bottom: 8px; }
-    #contact .contact-links   { gap: 5px; }
-    #contact .contact-links a { font-size: 0.74rem; }
-    #contact .sim-btn         { font-size: 0.78rem; padding: 8px 12px; margin-top: 6px; pointer-events: auto; }
+    #contact .profile-pic     { width: 64px; height: 64px; margin-bottom: 10px; }
+    #contact .headline        { font-size: 1.3rem; margin-bottom: 10px; }
+    #contact .contact-links   { gap: 7px; }
+    #contact .contact-links a { font-size: 0.82rem; }
+    #contact .sim-btn         { font-size: 0.85rem; padding: 10px 16px; margin-top: 8px; pointer-events: auto; }
 
     #sim-controls {
         bottom: 16px;
-        right: 10px;
+        right: 12px;
         grid-template-columns: 60px 60px 60px;
         grid-template-rows: 60px 60px;
-        gap: 7px;
+        gap: 8px;
     }
     .sim-ctrl-btn     { font-size: 1.4rem; }
-    #exit-sim-btn     { top: 12px; right: 10px; padding: 9px 16px; font-size: 0.8rem; }
-    #sim-instructions { bottom: 16px; left: 10px; font-size: 0.7rem; padding: 8px 12px; }
+    #exit-sim-btn     { top: 16px; right: 12px; padding: 10px 18px; font-size: 0.85rem; }
+    #sim-instructions { bottom: 16px; left: 12px; font-size: 0.75rem; padding: 10px 14px; }
 }
