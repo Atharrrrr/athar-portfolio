@@ -124,7 +124,10 @@ export function startLoop(deps) {
         s8El.style.opacity      = (ramp(sp, 0.93, 0.94) * (1 - ramp(sp, 0.95, 0.96))).toFixed(3);
         const contactOpacity    = ramp(sp, 0.96, 0.975);
         contactEl.style.opacity = contactOpacity.toFixed(3);
-        if (!window.matchMedia('(pointer: coarse)').matches) {
+        if (window.matchMedia('(pointer: coarse)').matches) {
+            contactEl.style.pointerEvents = 'none';
+            document.getElementById('start-sim-btn').style.pointerEvents = 'auto';
+        } else {
             contactEl.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
         }
 
