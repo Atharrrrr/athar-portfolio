@@ -13,6 +13,7 @@ body::-webkit-scrollbar { display: none; }
 #scroll-driver {
     height: 1080vh;
     pointer-events: none;
+    background: transparent;
 }
 
 
@@ -402,39 +403,42 @@ body::-webkit-scrollbar { display: none; }
     #canvas-container { pointer-events: none; }
 
     .overlay-card {
-        left: 12px;
+        left: 10px;
         right: auto;
-        width: 340px;
-        padding: 20px 22px;
+        width: 260px;
+        padding: 14px 16px;
         top: 50%;
         transform: translateY(-50%);
-        border-radius: 12px;
+        border-radius: 10px;
         pointer-events: none;
+        max-height: 92vh;
+        overflow: hidden;
     }
 
-    .overlay-card .tag      { font-size: 0.6rem;  margin-bottom: 7px; }
-    .overlay-card .headline { font-size: 1rem;    margin-bottom: 10px; line-height: 1.25; }
-    .overlay-card p         { font-size: 0.78rem; line-height: 1.5; }
-    .overlay-card p + p     { margin-top: 0.4em; }
+    .overlay-card .tag      { font-size: 0.48rem; margin-bottom: 4px; letter-spacing: 1.5px; }
+    .overlay-card .headline { font-size: 0.72rem; margin-bottom: 6px; line-height: 1.2; }
+    .overlay-card p         { font-size: 0.62rem; line-height: 1.4; }
+    .overlay-card p + p     { margin-top: 0.28em; }
 
-    #bio .name        { font-size: 0.6rem;  margin-bottom: 8px; }
-    #bio .headline    { font-size: 1.05rem; margin-bottom: 10px; }
-    #bio .scroll-hint { font-size: 0.62rem; margin-top: 12px; }
+    #bio .name        { font-size: 0.48rem; margin-bottom: 4px; }
+    #bio .headline    { font-size: 0.75rem; margin-bottom: 6px; }
+    #bio .scroll-hint { font-size: 0.5rem;  margin-top: 6px; }
 
-    #contact .profile-pic     { width: 64px; height: 64px; margin-bottom: 10px; }
-    #contact .headline        { font-size: 1.3rem; margin-bottom: 10px; }
-    #contact .contact-links   { gap: 7px; }
-    #contact .contact-links a { font-size: 0.82rem; }
-    #contact .sim-btn         { font-size: 0.85rem; padding: 10px 16px; margin-top: 8px; pointer-events: auto; }
+    #contact .profile-pic     { width: 36px; height: 36px; margin-bottom: 5px; }
+    #contact .tag             { margin-bottom: 4px; }
+    #contact .headline        { font-size: 0.82rem; margin-bottom: 6px; }
+    #contact .contact-links   { gap: 4px; }
+    #contact .contact-links a { font-size: 0.6rem; }
+    #contact .sim-btn         { font-size: 0.6rem; padding: 6px 10px; margin-top: 5px; pointer-events: auto; }
 
     #sim-controls {
-        bottom: 16px;
-        right: 12px;
-        grid-template-columns: 60px 60px 60px;
-        grid-template-rows: 60px 60px;
-        gap: 8px;
+        bottom: 12px;
+        right: 10px;
+        grid-template-columns: 52px 52px 52px;
+        grid-template-rows: 52px 52px;
+        gap: 6px;
     }
-    .sim-ctrl-btn     { font-size: 1.4rem; }
-    #exit-sim-btn     { top: 16px; right: 12px; padding: 10px 18px; font-size: 0.85rem; }
-    #sim-instructions { bottom: 16px; left: 12px; font-size: 0.75rem; padding: 10px 14px; }
+    .sim-ctrl-btn     { font-size: 1.2rem; }
+    #exit-sim-btn     { top: 12px; right: 10px; padding: 8px 14px; font-size: 0.78rem; }
+    #sim-instructions { bottom: 12px; left: 10px; font-size: 0.68rem; padding: 8px 12px; }
 }
