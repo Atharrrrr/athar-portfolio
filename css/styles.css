@@ -403,33 +403,33 @@ body::-webkit-scrollbar { display: none; }
     #canvas-container { pointer-events: none; }
 
     .overlay-card {
-        left: 10px;
+        left: 8px;
         right: auto;
-        width: 260px;
-        padding: 14px 16px;
+        width: 210px;
+        padding: 10px 12px;
         top: 50%;
         transform: translateY(-50%);
-        border-radius: 10px;
+        border-radius: 8px;
         pointer-events: none;
         max-height: 92vh;
         overflow: hidden;
     }
 
-    .overlay-card .tag      { font-size: 0.48rem; margin-bottom: 4px; letter-spacing: 1.5px; }
-    .overlay-card .headline { font-size: 0.72rem; margin-bottom: 6px; line-height: 1.2; }
-    .overlay-card p         { font-size: 0.62rem; line-height: 1.4; }
-    .overlay-card p + p     { margin-top: 0.28em; }
+    .overlay-card .tag      { font-size: 0.42rem; margin-bottom: 3px; letter-spacing: 1px; }
+    .overlay-card .headline { font-size: 0.62rem; margin-bottom: 5px; line-height: 1.2; }
+    .overlay-card p         { font-size: 0.54rem; line-height: 1.35; }
+    .overlay-card p + p     { margin-top: 0.22em; }
 
-    #bio .name        { font-size: 0.48rem; margin-bottom: 4px; }
-    #bio .headline    { font-size: 0.75rem; margin-bottom: 6px; }
-    #bio .scroll-hint { font-size: 0.5rem;  margin-top: 6px; }
+    #bio .name        { font-size: 0.42rem; margin-bottom: 3px; }
+    #bio .headline    { font-size: 0.65rem; margin-bottom: 5px; }
+    #bio .scroll-hint { font-size: 0.44rem; margin-top: 5px; }
 
-    #contact .profile-pic     { width: 36px; height: 36px; margin-bottom: 5px; }
-    #contact .tag             { margin-bottom: 4px; }
-    #contact .headline        { font-size: 0.82rem; margin-bottom: 6px; }
-    #contact .contact-links   { gap: 4px; }
-    #contact .contact-links a { font-size: 0.6rem; }
-    #contact .sim-btn         { font-size: 0.6rem; padding: 6px 10px; margin-top: 5px; pointer-events: auto; }
+    #contact .profile-pic     { width: 30px; height: 30px; margin-bottom: 4px; }
+    #contact .tag             { margin-bottom: 3px; }
+    #contact .headline        { font-size: 0.7rem; margin-bottom: 5px; }
+    #contact .contact-links   { gap: 3px; }
+    #contact .contact-links a { font-size: 0.52rem; }
+    #contact .sim-btn         { font-size: 0.52rem; padding: 5px 8px; margin-top: 4px; pointer-events: auto; }
 
     #sim-controls {
         bottom: 12px;
