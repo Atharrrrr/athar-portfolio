@@ -51,7 +51,8 @@ labelRenderer.domElement.style.cssText = 'position:fixed;top:0;left:0;pointer-ev
 document.body.appendChild(labelRenderer.domElement);
 
 // ── CAMERA CONTROLS ───────────────────────────────────────────────────────────
-const controls = new OrbitControls(camera, renderer.domElement);
+const isTouchDevice = window.matchMedia('(pointer: coarse)').matches;
+const controls = new OrbitControls(camera, isTouchDevice ? document.getElementById('sim-ui') : renderer.domElement);
 controls.enableDamping     = true;
 controls.dampingFactor     = 0.15;
 controls.target.set(0, 0.8, 0);
