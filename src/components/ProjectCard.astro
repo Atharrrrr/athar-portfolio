@@ -1,0 +1,22 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { layers } from '../data/layers';
+import { url } from '../data/site';
+import Icon from './Icon.astro';
+interface Props { project: CollectionEntry<'projects'>; headingLevel?: 'h2' | 'h3'; }
+const { project, headingLevel = 'h3' } = Astro.props;
+const { title, summary, layer, period, stack } = project.data;
+const H = headingLevel;
+---
+<a class="project-card" href={url(`/projects/${project.id}/`)} style={`--c:${layers[layer].color}`}>
+    <div class="project-card__meta mono">
+        <span class="project-card__layer">{layers[layer].label}</span>
+        <span>{period}</span>
+    </div>
+    <H>{title}</H>
+    <p>{summary}</p>
+    <div class="project-card__foot">
+        <ul class="chips" aria-label="Stack">{stack.slice(0, 3).map((s) => <li>{s}</li>)}</ul>
+        <span class="project-card__arrow"><Icon name="arrow-right" /></span>
+    </div>
+</a>

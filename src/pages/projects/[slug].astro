@@ -1,0 +1,61 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+import Icon from '../../components/Icon.astro';
+import { layers } from '../../data/layers';
+import { url } from '../../data/site';
+
+export async function getStaticPaths() {
+    const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+    return projects.map((project, i) => ({
+        params: { slug: project.id },
+        props: { project, next: projects[(i + 1) % projects.length] },
+    }));
+}
+
+const { project, next } = Astro.props;
+const { Content } = await render(project);
+const d = project.data;
+const layer = layers[d.layer];
+---
+<Base title={d.title} description={d.summary}>
+    <Nav current="work" solid />
+    <main id="main" class="page case" style={`--c:${layer.color}`}>
+        <article class="shell">
+            <header class="page-hero">
+                <a class="back-link" href={url('/projects/')}><Icon name="arrow-left" /> All work</a>
+                <p class="mono" style="margin-top:28px">{layer.label}</p>
+                <h1>{d.title}</h1>
+                <p>{d.summary}</p>
+                <dl class="case__meta">
+                    <div><dt class="mono">Role</dt><dd>{d.role}</dd></div>
+                    <div><dt class="mono">When</dt><dd>{d.period}</dd></div>
+                    {d.platform && <div><dt class="mono">Platform</dt><dd>{d.platform}</dd></div>}
+                </dl>
+            </header>
+            <div class="case__layout">
+                <div class="prose"><Content /></div>
+                <aside class="case__aside">
+                    {d.stack.length > 0 && (
+                        <div>
+                            <h2 class="mono">Stack</h2>
+                            <ul class="chips">{d.stack.map((s) => <li>{s}</li>)}</ul>
+                        </div>
+                    )}
+                    {d.link && (
+                        <a class="btn" href={d.link.href} target="_blank" rel="noopener">{d.link.label} <Icon name="arrow-up-right" /></a>
+                    )}
+                </aside>
+            </div>
+            {next.id !== project.id && (
+                <a class="next-project" href={url(`/projects/${next.id}/`)}>
+                    <span><span class="mono">Next project</span><strong>{next.data.title}</strong></span>
+                    <span class="project-card__arrow" style={`--c:${layers[next.data.layer].color}`}><Icon name="arrow-right" /></span>
+                </a>
+            )}
+        </article>
+    </main>
+    <Footer />
+</Base>

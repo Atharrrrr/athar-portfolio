@@ -5,7 +5,7 @@
  * As the user scrolls the page, a normalised scroll progress (0→1) drives:
  * - The AMR's position through the factory and out onto the road
  * - Scene transitions: factory → LiDAR cloud → semantic → outdoor → hardware → infinity
- * - Text overlay fade in/out
+ * - Chapter card fades / progress rail (delegated to story.js)
  * - Camera radius and polar angle per scene
  * - Worker limb animation, LiDAR spin, antenna sway
  *
@@ -21,13 +21,9 @@ import {
 } from './scene-data.js';
 
 // ── SCROLL STATE ───────────────────────────────────────────────────────────────
-let targetSP = 0;
-let smoothSP = 0;
-
-window.addEventListener('scroll', () => {
-    const max = document.body.scrollHeight - innerHeight;
-    targetSP = Math.min(window.scrollY / Math.max(max, 1), 1);
-});
+// Raw scroll → story progress lives in story.js; here we only smooth it.
+let smoothR = 0;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ── HELPERS ───────────────────────────────────────────────────────────────────
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -51,10 +47,10 @@ export function startLoop(deps) {
         outdoorGroup, satGroup, sigPositions, sigGeo, signalLine,
         planningGroup, planningMats, planningVolMats, planningLabels, planningLabelObjs, fp,
         hardwareGroup, diskGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds,
-        infinityGroup,
+        infinityGroup,  // operator console scene (final chapter)
+        operator,       // { tick(t) } from operator.js
         sim,            // simulation controller from simulation.js
-        // Text overlay elements
-        bioEl, s2El, s3El, s4El, s5El, s6El, s7El, s8El, contactEl,
+        story,          // scroll controller from story.js
     } = deps;
 
     let lastTime = performance.now() / 1000;
@@ -70,8 +66,13 @@ export function startLoop(deps) {
         }
 
         lastTime = t;
-        smoothSP += (targetSP - smoothSP) * 0.15;
-        const sp = smoothSP;
+        const targetR = story.targetR();
+        smoothR += (targetR - smoothR) * (reduceMotion ? 1 : 0.15);
+        if (Math.abs(targetR - smoothR) < 1e-5) smoothR = targetR;
+        const sp = story.render(smoothR);
+
+        // Nothing to draw once the content sections cover the canvas
+        if (!story.isOnScreen()) return;
 
         // ── VEHICLE POSITION ────────────────────────────────────────────────────
         amrGroup.position.z = TOTAL_DRIVE_DIST * sp;
@@ -112,23 +113,6 @@ export function startLoop(deps) {
         eyesGroup.scale.y += (targetSY - eyesGroup.scale.y) * 0.4;
         eyesGroup.position.x = Math.sin(t * 1.2) * 0.12;
         eyesGroup.position.y = 0.15 + Math.cos(t * 0.8) * 0.03;
-
-        // ── OVERLAY TEXT FADE ───────────────────────────────────────────────────
-        bioEl.style.opacity     = (1 - ramp(sp, 0.09, 0.15)).toFixed(3);
-        s2El.style.opacity      = (ramp(sp, 0.17, 0.22) * (1 - ramp(sp, 0.32, 0.37))).toFixed(3);
-        s3El.style.opacity      = (ramp(sp, 0.38, 0.43) * (1 - ramp(sp, 0.52, 0.57))).toFixed(3);
-        s4El.style.opacity      = (ramp(sp, 0.57, 0.62) * (1 - ramp(sp, 0.65, 0.68))).toFixed(3);
-        s5El.style.opacity      = (ramp(sp, 0.69, 0.73) * (1 - ramp(sp, 0.76, 0.79))).toFixed(3);
-        s6El.style.opacity      = (ramp(sp, 0.79, 0.82) * (1 - ramp(sp, 0.85, 0.87))).toFixed(3);
-        s7El.style.opacity      = (ramp(sp, 0.87, 0.89) * (1 - ramp(sp, 0.91, 0.93))).toFixed(3);
-        s8El.style.opacity      = (ramp(sp, 0.93, 0.94) * (1 - ramp(sp, 0.95, 0.96))).toFixed(3);
-        const contactOpacity    = ramp(sp, 0.96, 0.975);
-        contactEl.style.opacity = contactOpacity.toFixed(3);
-        if (window.matchMedia('(pointer: coarse)').matches) {
-            contactEl.style.pointerEvents = contactOpacity > 0.1 ? 'auto' : 'none';
-        } else {
-            contactEl.style.pointerEvents = contactOpacity > 0.5 ? 'auto' : 'none';
-        }
 
         // ── SCENE TRANSITION PROGRESS VALUES ────────────────────────────────────
         const lidarP    = ramp(sp, 0.20, 0.37);
@@ -176,13 +160,7 @@ export function startLoop(deps) {
             scene.fog.color.set(0xf8fafc);
             scene.fog.density = 0.018;
 
-            infinityGroup.children.forEach(child => {
-                if (child.userData && child.userData.floatSpeed) {
-                    child.rotation.x += child.userData.rotSpeedX;
-                    child.rotation.y += child.userData.rotSpeedY;
-                    child.position.y  = child.userData.baseY + Math.sin(t * child.userData.floatSpeed) * 0.5;
-                }
-            });
+            operator.tick(t);
 
         } else if (!isOutdoor) {
             // Factory / LiDAR / Semantic phase
@@ -290,7 +268,7 @@ export function startLoop(deps) {
 
         // Subtle breathing zoom on the camera (excluded in infinity to keep it calm)
         const originalPos  = camera.position.clone();
-        const zoomFactor   = isInfinity ? 1.0 : 1.0 + Math.sin(t * 0.4) * 0.10;
+        const zoomFactor   = (isInfinity || reduceMotion) ? 1.0 : 1.0 + Math.sin(t * 0.4) * 0.10;
         const offset       = camera.position.clone().sub(controls.target).multiplyScalar(zoomFactor);
         camera.position.copy(controls.target).add(offset);
 

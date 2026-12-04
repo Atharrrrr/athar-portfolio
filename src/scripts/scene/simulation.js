@@ -1,7 +1,7 @@
 /**
  * simulation.js
- * Handles the free-drive simulation mode that visitors can enter from the
- * contact panel. The user steers the AMR through the factory using WASD or
+ * Handles the free-drive simulation mode that visitors can enter from any
+ * [data-sim-start] button. The user steers the AMR through the factory using WASD or
  * on-screen buttons, with real-time collision detection against static obstacles
  * and moving workers.
  *
@@ -33,7 +33,6 @@ export function initSimulation({
     planningLabelObjs,
     collisionBoxes,
     movingWorkers,
-    overlayEls,        // { bioEl, s2El … contactEl }
     bgColors,          // { bgLight, bgDark }
 }) {
     let isSimulationMode = false;
@@ -53,7 +52,11 @@ export function initSimulation({
     }
     bindBtn('btn-w', 'w'); bindBtn('btn-a', 'a'); bindBtn('btn-s', 's'); bindBtn('btn-d', 'd');
 
+    const DRIVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '];
     window.addEventListener('keydown', e => {
+        if (!isSimulationMode) return;
+        if (DRIVE_KEYS.includes(e.key)) e.preventDefault();
+        if (e.key === 'Escape') { exitSim(); return; }
         if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp')    keys.w = true;
         if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown')  keys.s = true;
         if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft')  keys.a = true;
@@ -67,10 +70,17 @@ export function initSimulation({
     });
 
     // ── ENTER / EXIT ──────────────────────────────────────────────────────────
+    let savedScrollY = 0;
+    const speedEl = document.getElementById('sim-speed');
+    const headingEl = document.getElementById('sim-heading');
+    const bumpEl = document.getElementById('sim-bumps');
+    let bumps = 0;
+
     function enterSim() {
         isSimulationMode = true;
-        document.getElementById('sim-ui').style.display = 'block';
-        document.body.style.overflow = 'hidden';
+        savedScrollY = window.scrollY;
+        document.body.classList.add('sim-active');
+        bumps = 0;
 
         factoryGroup.visible  = true;
         outdoorGroup.visible  = false;
@@ -83,7 +93,6 @@ export function initSimulation({
         detBoxMeshes.forEach(m => { m.visible = false; });
         detLabelObjs.forEach(o => { o.visible = false; });
         planningLabelObjs.forEach(o => { o.visible = false; });
-        Object.values(overlayEls).forEach(el => { el.style.opacity = '0'; });
 
         scene.background.copy(bgColors.bgLight);
         scene.fog.color.copy(bgColors.bgLight);
@@ -98,12 +107,15 @@ export function initSimulation({
         controls.maxPolarAngle  = Math.PI / 2 - 0.05;
 
         lastTime = performance.now() / 1000;
+        document.getElementById('exit-sim-btn')?.focus();
     }
 
     function exitSim() {
+        if (!isSimulationMode) return;
         isSimulationMode = false;
-        document.getElementById('sim-ui').style.display = 'none';
-        document.body.style.overflow = 'auto';
+        document.body.classList.remove('sim-active');
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+        keys.w = keys.a = keys.s = keys.d = false;
         controls.autoRotate   = true;
         controls.enableRotate = false;
         amrGroup.position.set(0, 0, 0);
@@ -111,12 +123,10 @@ export function initSimulation({
         simSpeed = 0;
     }
 
-    const startBtn = document.getElementById('start-sim-btn');
-    const exitBtn  = document.getElementById('exit-sim-btn');
-    startBtn.addEventListener('click',      enterSim);
-    startBtn.addEventListener('touchstart', e => { e.preventDefault(); enterSim(); }, { passive: false });
-    exitBtn.addEventListener('click',       exitSim);
-    exitBtn.addEventListener('touchstart',  e => { e.preventDefault(); exitSim();  }, { passive: false });
+    document.querySelectorAll('[data-sim-start]').forEach(btn => {
+        btn.addEventListener('click', enterSim);
+    });
+    document.getElementById('exit-sim-btn').addEventListener('click', exitSim);
 
     // ── PER-FRAME TICK ────────────────────────────────────────────────────────
     /**
@@ -182,8 +192,17 @@ export function initSimulation({
         if (collision) {
             amrGroup.position.copy(oldPos);
             amrGroup.rotation.copy(oldRot);
+            if (Math.abs(simSpeed) > 1) bumps++;
             simSpeed = 0;
         }
+
+        // HUD telemetry (world units ≈ metres; display scaled to AMR-ish speeds)
+        if (speedEl) speedEl.textContent = (Math.abs(simSpeed) * 0.18).toFixed(2);
+        if (headingEl) {
+            const deg = ((THREE.MathUtils.radToDeg(amrGroup.rotation.y) % 360) + 360) % 360;
+            headingEl.textContent = String(Math.round(deg)).padStart(3, '0');
+        }
+        if (bumpEl) bumpEl.textContent = String(bumps);
 
         // Hard world bounds — keeps the vehicle inside the factory
         amrGroup.position.x = Math.max(-31, Math.min(31,  amrGroup.position.x));

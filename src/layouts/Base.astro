@@ -1,0 +1,41 @@
+---
+import '@fontsource-variable/inter';
+import '@fontsource-variable/jetbrains-mono';
+import '../styles/global.css';
+import { site, url } from '../data/site';
+
+interface Props { title?: string; description?: string; bodyClass?: string; }
+const { title, description = site.description, bodyClass } = Astro.props;
+const fullTitle = title ? `${title} · ${site.name}` : `${site.name}, ${site.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL(url('/og.png'), Astro.site);
+---
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <meta name="theme-color" content="#07090d" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <script type="application/ld+json" set:html={JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'Person',
+        name: site.name, jobTitle: site.role, url: new URL(url('/'), Astro.site).href,
+        sameAs: [site.linkedin, site.github],
+    })} />
+</head>
+<body class={bodyClass}>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <slot />
+</body>
+</html>
