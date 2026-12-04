@@ -5,7 +5,8 @@ import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Icon from '../components/Icon.astro';
 import WorkIndex from '../components/WorkIndex.astro';
-import { chapters } from '../data/journey';
+import { chapters, stack } from '../data/journey';
+import SearchTeaser from '../components/SearchTeaser.astro';
 import { site, url, accent } from '../data/site';
 
 const work = (await getCollection('projects'))
@@ -39,7 +40,7 @@ const work = (await getCollection('projects'))
                             <i class="crop crop--tl"></i><i class="crop crop--tr"></i><i class="crop crop--bl"></i><i class="crop crop--br"></i>
                         </div>
                         <button class="stage__drive" type="button" data-sim-start>
-                            <Icon name="play" /> Drive it
+                            <Icon name="play" /> Run a shift
                         </button>
                     </div>
                 </div>
@@ -51,10 +52,10 @@ const work = (await getCollection('projects'))
                 <header class="hero step" data-step data-scene="warehouse" data-scene-label="A deployed fleet" data-when="Today">
                     <p class="hero__kicker reveal">{site.name} <span>· {site.role}, {site.location.split(',')[0]}</span></p>
                     <h1 class="hero__title reveal">I build robots that work in the <em>real world.</em></h1>
-                    <p class="hero__lede reveal">Robots that move material through factories, yards and open fields, and every layer underneath them. This is how I got here, one layer of the robot at a time.</p>
+                    <p class="hero__lede reveal">Robotics engineer across the whole robot: the electronics and firmware, localisation and perception, planning and control, and the systems that tie them together. Follow the journey, one layer at a time.</p>
                     <div class="hero__actions reveal">
                         <a class="btn btn--ink" href="#work">Selected work</a>
-                        <a class="btn btn--ghost" href="#making">Follow the journey <Icon name="arrow-down" /></a>
+                        <button class="btn btn--ghost" type="button" data-sim-start data-needs-webgl><Icon name="play" /> Run a shift</button>
                     </div>
                 </header>
 
@@ -73,6 +74,43 @@ const work = (await getCollection('projects'))
                         </li>
                     ))}
                 </ol>
+            </div>
+        </section>
+
+        <!-- ── THE WHOLE ROBOT ─────────────────────────────────────────────── -->
+        <section class="section" id="stack">
+            <div class="shell stackwrap">
+                <header class="section-head">
+                    <p class="section-head__kicker">The whole robot</p>
+                    <h2 class="section-head__title">Every layer, <em>from the wires up.</em></h2>
+                </header>
+                <ol class="stack" reversed>
+                    {stack.map((s, i) => (
+                        <li class="stack__row">
+                            <span class="stack__num">{String(stack.length - i).padStart(2, '0')}</span>
+                            <span class="stack__layer">{s.layer}</span>
+                            <span class="stack__what">{s.what}</span>
+                            <span class="stack__tools">{s.tools}</span>
+                        </li>
+                    ))}
+                </ol>
+            </div>
+        </section>
+
+        <!-- ── PLAY ──────────────────────────────────────────────────────── -->
+        <section class="section play" id="play">
+            <div class="shell play__grid">
+                <div class="play__copy">
+                    <p class="section-head__kicker">Try it</p>
+                    <h2 class="section-head__title">Run a <em>shift.</em></h2>
+                    <p class="play__lede">Move crates from A to B across the warehouse before the clock runs out. Drive it yourself, or pick a planner, watch it search the costmap, and hand over to the autopilot. Mind the people: they trip the safety field.</p>
+                    <button class="btn btn--ink" type="button" data-sim-start data-needs-webgl><Icon name="play" /> Start a shift</button>
+                </div>
+                <div class="play__viz">
+                    <SearchTeaser algo="dijkstra" label="Dijkstra" />
+                    <SearchTeaser algo="astar" label="A*" />
+                    <p class="play__note">Same map, same shortest route. A* reaches it by exploring a fraction of the cells.</p>
+                </div>
             </div>
         </section>
 
@@ -106,17 +144,71 @@ const work = (await getCollection('projects'))
 
     <Footer />
 
-    <!-- ── FREE-DRIVE HUD ─────────────────────────────────────────────────── -->
-    <div id="sim-ui" role="region" aria-label="Free-drive simulation">
-        <div class="sim-bar">
-            <div class="sim-panel">
-                <strong>Free drive</strong>
-                <span class="sim-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · drag to look · <kbd>Esc</kbd> to exit</span>
-                <span class="sim-touch-hint" hidden>Use the pad to drive · drag to look</span>
-                <div class="sim-telemetry">SPD <span id="sim-speed">0.00</span> m/s · HDG <span id="sim-heading">000</span>° · BUMPS <span id="sim-bumps">0</span></div>
+    <!-- ── "RUN A SHIFT" GAME HUD (scripts/scene/mission.js) ─────────────── -->
+    <div id="sim-ui" role="region" aria-label="Run a shift: pick-and-drop game">
+        <div class="g-top">
+            <div class="g-card g-mission">
+                <span class="g-step" data-g-step data-leg="pick">Head to the pick-up</span>
+                <span class="g-timer" data-g-timer>1:30</span>
+                <span class="g-score">Delivered <b data-g-score>0</b> · Best <b data-g-best>0</b></span>
             </div>
-            <button id="exit-sim-btn" class="btn btn--ink" type="button">Exit</button>
+            <div class="g-actions">
+                <button class="g-btn" type="button" data-g-cam aria-label="Toggle camera (C)">Overview</button>
+                <button class="g-btn g-btn--ink" type="button" id="exit-sim-btn">Exit</button>
+            </div>
         </div>
+
+        <div class="g-card g-planner">
+            <p class="g-label">Path planner</p>
+            <div class="g-seg" role="radiogroup" aria-label="Planning algorithm">
+                <button type="button" role="radio" data-algo="dijkstra" aria-checked="false">Dijkstra</button>
+                <button type="button" role="radio" data-algo="astar" aria-checked="true">A*</button>
+                <button type="button" role="radio" data-algo="greedy" aria-checked="false">Greedy</button>
+            </div>
+            <p class="g-blurb" data-g-blurb></p>
+            <div class="g-buttons">
+                <button class="g-btn g-btn--ink" type="button" data-g-plan>Plan route <kbd>P</kbd></button>
+                <button class="g-btn g-toggle" type="button" data-g-auto aria-pressed="false">Autopilot <kbd>Space</kbd></button>
+            </div>
+            <dl class="g-stats">
+                <div><dt>Explored</dt><dd data-g-expanded>–</dd></div>
+                <div><dt>Route</dt><dd data-g-len>–</dd></div>
+                <div><dt>Plan time</dt><dd data-g-ms>–</dd></div>
+                <div><dt>Speed</dt><dd><span id="sim-speed">0.00</span> m/s</dd></div>
+            </dl>
+        </div>
+
+        <p class="g-alert" data-g-alert hidden></p>
+
+        <div class="g-modal" data-g-brief hidden>
+            <div class="g-modal__card">
+                <p class="g-label">Run a shift</p>
+                <h2 class="g-modal__title">Move the crate from <em>A to B.</em> Beat the clock.</h2>
+                <p>Pick up the crate at the <b class="g-c-pick">blue</b> marker and deliver it to the <b class="g-c-drop">yellow</b> one. Each delivery adds 15 seconds.</p>
+                <ul class="g-howto">
+                    <li><b>Drive it yourself</b> with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys.</li>
+                    <li><b>Or plan a route</b> with Dijkstra, A* or Greedy (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>), watch the search explore the costmap, then hand over to the <b>autopilot</b>.</li>
+                    <li>People crossing the <b>safety field</b> slow or stop the robot, just like on a real site.</li>
+                </ul>
+                <div class="g-modal__actions">
+                    <button class="g-btn g-btn--ink g-btn--lg" type="button" data-g-start>Start shift <kbd>Enter</kbd></button>
+                    <button class="g-btn g-btn--lg" type="button" data-sim-exit>Not now</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="g-modal" data-g-over hidden>
+            <div class="g-modal__card g-modal__card--sm">
+                <p class="g-label">Shift over</p>
+                <p class="g-final"><span data-g-over-score>0</span><small>deliveries</small></p>
+                <p data-g-over-note></p>
+                <div class="g-modal__actions">
+                    <button class="g-btn g-btn--ink g-btn--lg" type="button" data-g-start>Run another shift</button>
+                    <button class="g-btn g-btn--lg" type="button" data-sim-exit>Back to the site</button>
+                </div>
+            </div>
+        </div>
+
         <div id="sim-controls">
             <button id="btn-w" class="sim-ctrl-btn" type="button" aria-label="Forward">↑</button>
             <button id="btn-a" class="sim-ctrl-btn" type="button" aria-label="Turn left">←</button>

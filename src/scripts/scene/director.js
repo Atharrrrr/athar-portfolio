@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { OUTDOOR_ENTRY_Z, BG_LIGHT, BG_DARK, BG_OUTDOOR } from './scene-data.js';
+import { createStoryOverlays } from './overlays.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -20,11 +21,11 @@ const lerp = (a, b, t) => a + (b - a) * t;
 // amr: [start, end] position along the drive, advanced by scroll within the step.
 // cam: r = orbit radius, polar = polar angle (×π), tY = target height, tZ = target offset along the drive.
 export const SCENES = {
-    warehouse:        { family: 'factory',  amr: [0, 12],  lidar: 0, sem: 0, cam: { r: 14, polar: 0.22, tY: 0.6, tZ: 0 }, spin: 1.2 },
+    warehouse:        { family: 'factory',  amr: [0, 12],  lidar: 0, sem: 0, cam: { r: 15, polar: 0.25, tY: 0.6, tZ: 0 }, spin: 1.2 },
     hardware:         { family: 'hardware', cam: { r: 11.5, polar: 0.45, tY: 1.1, tZ: 0 }, spin: 1.4 },
     'hardware-close': { family: 'hardware', cam: { r: 6.8, polar: 0.36, tY: 0.7, tZ: 0 }, spin: 1.0 },
-    lidar:            { family: 'factory',  amr: [16, 32], lidar: 1, sem: 0, cam: { r: 24, polar: 0.38, tY: 0.8, tZ: 0 }, spin: 1.6 },
-    perception:       { family: 'factory',  amr: [38, 48], lidar: 1, sem: 1, cam: { r: 19, polar: 0.42, tY: 1.2, tZ: 2 }, spin: 1.4 },
+    lidar:            { family: 'factory',  amr: [16, 32], lidar: 1, sem: 0, graph: 1, cam: { r: 24, polar: 0.38, tY: 0.8, tZ: 0 }, spin: 1.6 },
+    perception:       { family: 'factory',  amr: [38, 48], lidar: 1, sem: 1, safety: 1, cam: { r: 19, polar: 0.42, tY: 1.2, tZ: 2 }, spin: 1.4 },
     gnss:             { family: 'outdoor',  amr: [0, 6],   sat: 1, plan: 0, cam: { r: 22, polar: 0.44, tY: 1.2, tZ: 0 }, spin: 1.6 },
     planning:         { family: 'outdoor',  amr: [7, 14],  sat: 0, plan: 1, cam: { r: 22, polar: 0.40, tY: 1.2, tZ: 4 }, spin: 1.4 },
     simulation:       { family: 'console',  cam: { r: 15, polar: 0.46, tY: 1.0, tZ: 0 }, spin: 1.2 },
@@ -44,8 +45,9 @@ export function startDirector(deps) {
         outdoorGroup, satGroup, sigPositions, sigGeo, signalLine,
         planningGroup, planningMats, planningVolMats, planningLabels, planningLabelObjs, fp,
         hardwareGroup, diskGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds,
-        operator, sim, journey, veil, hudPos,
+        operator, sim, journey, veil, hudPos, extras, aimLight,
     } = deps;
+    const ENV = { factory: ['warehouse', 0.55], outdoor: ['city', 0.7], hardware: ['studio', 0.9], console: ['studio', 0.6] };
     let frameNo = 0;
     let announced = false;
 
@@ -53,7 +55,8 @@ export function startDirector(deps) {
 
     // Current (smoothed) state
     let family = null;
-    const cur = { amr: 0, lidar: 0, sem: 0, sat: 0, plan: 0, r: 21, polar: 0.43, tY: 0.8, tZ: 0, spin: 1.6 };
+    const overlays = createStoryOverlays(scene, amrGroup);
+    const cur = { amr: 0, lidar: 0, sem: 0, sat: 0, plan: 0, graph: 0, safety: 0, r: 21, polar: 0.43, tY: 0.8, tZ: 0, spin: 1.6 };
     let veilAlpha = 1;          // starts covered, fades in on first frame
     let dipping = false;
     let pendingKey = null;
@@ -63,7 +66,7 @@ export function startDirector(deps) {
         const s = SCENES[key];
         return {
             amr: s.amr ? lerp(s.amr[0], s.amr[1], f) : cur.amr,
-            lidar: s.lidar ?? 0, sem: s.sem ?? 0, sat: s.sat ?? 0, plan: s.plan ?? 0,
+            lidar: s.lidar ?? 0, sem: s.sem ?? 0, sat: s.sat ?? 0, plan: s.plan ?? 0, graph: s.graph ?? 0, safety: s.safety ?? 0,
             r: s.cam.r, polar: s.cam.polar, tY: s.cam.tY, tZ: s.cam.tZ, spin: s.spin,
         };
     }
@@ -245,6 +248,13 @@ export function startDirector(deps) {
 
         animateRobot(t, family === 'factory' || family === 'outdoor' ? 0.05 : 0);
         FRAMES[family](t);
+        overlays.update(t, family === 'factory' ? { graph: cur.graph, safety: cur.safety, z: amrGroup.position.z } : {});
+        if (family === 'factory') extras?.factory?.update(dt);
+        if (family === 'outdoor') extras?.outdoor?.update(dt);
+        const [envName, envI] = ENV[family];
+        scene.environment = extras?.env?.[envName] ?? null;
+        scene.environmentIntensity = envI;
+        aimLight?.(controls.target.x, 0, controls.target.z);
 
         controls.autoRotateSpeed = reduceMotion ? 0 : cur.spin;
         controls.minDistance = controls.maxDistance = cur.r;

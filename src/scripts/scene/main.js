@@ -25,6 +25,8 @@ import { buildVehicle } from './vehicle.js';
 import { buildOutdoor } from './outdoor.js';
 import { buildHardware } from './hardware.js';
 import { buildOperator } from './operator.js';
+import { loadEnvironments } from './assets.js';
+import { dressFactory, dressOutdoor } from './dressing.js';
 import { initSimulation } from './simulation.js';
 import { BG_LIGHT } from './scene-data.js';
 
@@ -63,7 +65,7 @@ function initScene() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.0;
     view.prepend(renderer.domElement);
@@ -85,12 +87,22 @@ function initScene() {
     controls.enableZoom = false;
     controls.enablePan = false;
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
+    const ambient = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(ambient);
+    const dirLight = new THREE.DirectionalLight(0xfff6e8, 1.5);
     dirLight.position.set(8, 12, 10);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.set(2048, 2048);
-    scene.add(dirLight);
+    Object.assign(dirLight.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 70 });
+    dirLight.shadow.bias = -0.0004;
+    dirLight.shadow.normalBias = 0.02;
+    dirLight.shadow.radius = 4;
+    scene.add(dirLight, dirLight.target);
+    // Keep the shadow-casting light centred on whatever the camera looks at
+    const aimLight = (x, y, z) => {
+        dirLight.position.set(x + 10, y + 16, z + 12);
+        dirLight.target.position.set(x, y, z);
+    };
     const fillLight = new THREE.DirectionalLight(0xaabbff, 0.5);
     fillLight.position.set(-10, 5, -10);
     scene.add(fillLight);
@@ -100,6 +112,15 @@ function initScene() {
     const outdoor = buildOutdoor(scene);
     const hardware = buildHardware(scene);
     const operator = buildOperator(scene, camera);
+
+    // CC0 lighting and models arrive asynchronously; the scene works without them.
+    const extras = { env: {}, factory: null, outdoor: null, ambient };
+    loadEnvironments(renderer).then((env) => {
+        extras.env = env;
+        ambient.intensity = 0.25;
+    });
+    dressFactory(factory).then((d) => { extras.factory = d; }).catch((e) => console.warn('factory dressing failed', e));
+    dressOutdoor(outdoor).then((d) => { extras.outdoor = d; }).catch((e) => console.warn('outdoor dressing failed', e));
 
     const sim = initSimulation({
         scene, camera, controls, renderer, labelRenderer,
@@ -120,6 +141,7 @@ function initScene() {
         collisionBoxes: factory.collisionBoxes,
         movingWorkers: factory.movingWorkers,
         bgColors: { bgLight: BG_LIGHT },
+        extras, aimLight,
     });
 
     startDirector({
@@ -154,7 +176,7 @@ function initScene() {
         hwLidarSpin: hardware.hwLidarSpin,
         hwSpinWheels: hardware.hwSpinWheels,
         hwBlinkingLeds: hardware.hwBlinkingLeds,
-        operator, sim, journey, veil,
+        operator, sim, journey, veil, extras, aimLight,
         hudPos: stage.querySelector('[data-stage-pos]'),
     });
 

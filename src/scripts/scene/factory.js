@@ -78,7 +78,7 @@ const wallMat    = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 
 // ── FURNITURE BUILDERS ────────────────────────────────────────────────────────
 
 function createStorageRack(x, y, z) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'rack';
     g.position.set(x, y, z);
     for (let i = 0; i < 4; i++) {
         const shelf = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 1.2), rackMat);
@@ -117,7 +117,7 @@ function createStorageRack(x, y, z) {
 }
 
 function createWorkbench(x, y, z, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'workbench';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const tableMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.6, metalness: 0.1 });
@@ -163,7 +163,7 @@ function createWorkbench(x, y, z, rotY) {
 }
 
 function createConsole(x, y, z, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'console';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.0, 0.6),
@@ -180,7 +180,7 @@ function createConsole(x, y, z, rotY) {
 }
 
 function createFloorPallet(x, y, z) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'pallet';
     g.position.set(x, y, z);
     const base = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.15, 1.4), palletMat);
     base.position.y = 0.075;
@@ -203,7 +203,7 @@ function createFloorPallet(x, y, z) {
 }
 
 function createPalletJack(x, y, z, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'palletJack';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const forkMat = new THREE.MeshStandardMaterial({ color: 0x111111 });
@@ -219,7 +219,7 @@ function createPalletJack(x, y, z, rotY) {
 }
 
 function createConveyor(x, y, z, length, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'conveyor';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const beltMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
@@ -245,7 +245,7 @@ function createConveyor(x, y, z, length, rotY) {
 }
 
 function createRobotArm(x, y, z, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'robotArm';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const baseMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
@@ -265,7 +265,7 @@ function createRobotArm(x, y, z, rotY) {
 }
 
 function createFencePanel(x, y, z, w, rotY) {
-    const g = new THREE.Group();
+    const g = new THREE.Group(); g.userData.kind = 'fence';
     g.position.set(x, y, z);
     g.rotation.y = rotY;
     const m = new THREE.MeshStandardMaterial({ color: 0xeab308 });

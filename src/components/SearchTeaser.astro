@@ -1,0 +1,66 @@
+---
+/**
+ * A static, build-time illustration of grid search: the same map solved by
+ * Dijkstra and by A*, showing how much each explores. Pure SVG, no JS.
+ */
+interface Props { algo: 'dijkstra' | 'astar'; label: string; }
+const { algo, label } = Astro.props;
+
+const W = 30, H = 16;
+const wall = new Set<number>();
+const block = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) wall.add(y * W + x);
+};
+block(10, 2, 11, 12); block(18, 5, 19, 15); block(23, 1, 25, 2); block(5, 13, 7, 14);
+const start = 8 * W + 2, goal = 7 * W + 27;
+
+const g = new Map<number, number>([[start, 0]]);
+const parent = new Map<number, number>();
+const closed: number[] = [];
+const seen = new Set<number>();
+const open: [number, number][] = [[0, start]];
+const h = (i: number) => {
+    const dx = Math.abs((i % W) - (goal % W)), dy = Math.abs(Math.floor(i / W) - Math.floor(goal / W));
+    return dx + dy + (Math.SQRT2 - 2) * Math.min(dx, dy);
+};
+while (open.length) {
+    open.sort((a, b) => a[0] - b[0]);
+    const [, cur] = open.shift()!;
+    if (seen.has(cur)) continue;
+    seen.add(cur); closed.push(cur);
+    if (cur === goal) break;
+    const cx = cur % W, cy = Math.floor(cur / W);
+    for (const [dx, dy, w] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[-1,-1,Math.SQRT2]]) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= W || y >= H) continue;
+        const n = y * W + x;
+        if (wall.has(n) || seen.has(n)) continue;
+        if (dx && dy && (wall.has(cy * W + x) || wall.has(y * W + cx))) continue;
+        const ng = g.get(cur)! + w;
+        if (ng < (g.get(n) ?? Infinity)) {
+            g.set(n, ng); parent.set(n, cur);
+            open.push([ng + (algo === 'astar' ? h(n) : 0), n]);
+        }
+    }
+}
+const path: number[] = [];
+for (let i: number | undefined = goal; i !== undefined; i = parent.get(i)) path.push(i);
+const S = 10;
+const pts = path.reverse().map((i) => `${(i % W) * S + S / 2},${Math.floor(i / W) * S + S / 2}`).join(' ');
+---
+<figure class="teaser">
+    <svg viewBox={`0 0 ${W * S} ${H * S}`} role="img" aria-label={`${label}: explored ${closed.length} cells`}>
+        <rect width={W * S} height={H * S} fill="#fff" />
+        {closed.map((i, k) => (
+            <rect x={(i % W) * S + 0.5} y={Math.floor(i / W) * S + 0.5} width={S - 1} height={S - 1} rx="1.5"
+                  fill={algo === 'astar' ? '#7c3aed' : '#0891b2'} opacity={(0.1 + 0.25 * (k / closed.length)).toFixed(3)} />
+        ))}
+        {[...wall].map((i) => (
+            <rect x={(i % W) * S} y={Math.floor(i / W) * S} width={S} height={S} fill="#34373c" />
+        ))}
+        <polyline points={pts} fill="none" stroke="#0d0e10" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+        <circle cx={(start % W) * S + S / 2} cy={Math.floor(start / W) * S + S / 2} r="4.5" fill="#22d3ee" stroke="#0d0e10" stroke-width="1.5" />
+        <circle cx={(goal % W) * S + S / 2} cy={Math.floor(goal / W) * S + S / 2} r="4.5" fill="#f5b301" stroke="#0d0e10" stroke-width="1.5" />
+    </svg>
+    <figcaption><span>{label}</span><span>{closed.length} cells explored</span></figcaption>
+</figure>

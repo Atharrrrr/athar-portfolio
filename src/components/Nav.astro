@@ -11,6 +11,7 @@ const { current = 'home' } = Astro.props;
         <nav aria-label="Primary">
             <ul class="nav__links">
                 <li class="nav__hide-sm"><a href={url('/#making')}>Journey</a></li>
+                <li class="nav__hide-sm"><a href={url('/#play')}>Play</a></li>
                 <li><a href={url('/projects/')} aria-current={current === 'work' ? 'page' : undefined}>Work</a></li>
                 <li><a href={url('/#contact')}>Contact</a></li>
             </ul>
