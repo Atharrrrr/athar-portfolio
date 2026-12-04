@@ -4,161 +4,118 @@ import Base from '../layouts/Base.astro';
 import Nav from '../components/Nav.astro';
 import Footer from '../components/Footer.astro';
 import Icon from '../components/Icon.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import { chapters, storyLength } from '../data/chapters';
-import { experience, toolbox } from '../data/experience';
-import { site, url } from '../data/site';
+import WorkIndex from '../components/WorkIndex.astro';
+import { chapters } from '../data/journey';
+import { site, url, accent } from '../data/site';
 
-const featured = (await getCollection('projects'))
+const work = (await getCollection('projects'))
     .filter((p) => p.data.featured)
     .sort((a, b) => a.data.order - b.data.order);
-
-const intro = chapters[0];
-const last = chapters[chapters.length - 1];
 ---
 <Base>
-    <div id="canvas-container" aria-hidden="true"></div>
-    <div class="story-progress" data-story-progress aria-hidden="true"></div>
+    <div class="intro" data-intro aria-hidden="true">
+        <div class="intro__inner">
+            <span class="intro__name">Athar Ahmed</span>
+            <span class="intro__count" data-intro-count>000</span>
+        </div>
+        <div class="intro__bar"><span data-intro-bar></span></div>
+    </div>
+
     <Nav />
 
     <main id="main">
-        <!-- ── 3D STORY ──────────────────────────────────────────────────────
-             The section's height is the story's scroll length. Chapter cards are
-             position:fixed and faded in and out by src/scripts/scene/story.js. -->
-        <section id="story" class="story" style={`height: ${(storyLength + 1) * 100}vh`} aria-label="A tour of the robotics stack">
-            <article class="chapter chapter--intro" data-chapter={intro.id} style={`--c:${intro.accent}; opacity:1; visibility:visible`} data-active>
-                <p class="chapter__tag mono">{intro.tag}</p>
-                <h1 class="hero__name">{site.name}</h1>
-                <p class="chapter__headline">{intro.headline}</p>
-                <div class="chapter__body">{intro.body.map((p) => <p>{p}</p>)}</div>
-                <div class="chapter__actions">
-                    <a class="btn btn--primary" href="#work">See the work <Icon name="arrow-down" /></a>
-                    <button class="btn" type="button" data-sim-start data-needs-webgl><Icon name="play" /> Drive the robot</button>
+        <!-- ── THE JOURNEY ─────────────────────────────────────────────────────
+             Left: hero + chapters, in normal flow. Right: one sticky 3D stage
+             that follows whichever block is in view (scripts/scene/journey.js). -->
+        <section class="journey" id="journey" data-journey aria-label="The journey">
+            <div class="journey__stage">
+                <div class="stage" data-stage data-needs-webgl>
+                    <div class="stage__view" data-stage-view>
+                        <div class="stage__veil" data-stage-veil></div>
+                        <div class="stage__hud" aria-hidden="true">
+                            <span class="hud hud--tl"><i class="hud__dot"></i><span data-stage-label>A deployed fleet</span></span>
+                            <span class="hud hud--tr" data-stage-index>00 / {String(chapters.length).padStart(2, '0')}</span>
+                            <span class="hud hud--bl"><span data-stage-when>Today</span> · <span data-stage-pos>x 0.00  z 0.00</span></span>
+                            <i class="crop crop--tl"></i><i class="crop crop--tr"></i><i class="crop crop--bl"></i><i class="crop crop--br"></i>
+                        </div>
+                        <button class="stage__drive" type="button" data-sim-start>
+                            <Icon name="play" /> Drive it
+                        </button>
+                    </div>
                 </div>
-                <p class="scroll-cue mono" aria-hidden="true"><span class="scroll-cue__line"></span>Scroll to tour the stack</p>
-            </article>
+            </div>
 
-            {chapters.slice(1, -1).map((c) => (
-                <article class="chapter" data-chapter={c.id} style={`--c:${c.accent}`}>
-                    <p class="chapter__tag mono">{c.tag}</p>
-                    <h2 class="chapter__headline">{c.headline}</h2>
-                    <div class="chapter__body">{c.body.map((p) => <p>{p}</p>)}</div>
-                    {c.related && (
-                        <a class="chapter__related" href={url(c.related.href)}>{c.related.label} <Icon name="arrow-right" /></a>
-                    )}
-                </article>
-            ))}
+            <div class="journey__text">
+                <div class="journey__rail" aria-hidden="true"><span data-journey-progress></span></div>
 
-            <article class="chapter" data-chapter={last.id} style={`--c:${last.accent}`}>
-                <p class="chapter__tag mono">{last.tag}</p>
-                <h2 class="chapter__headline">{last.headline}</h2>
-                <div class="chapter__body">{last.body.map((p) => <p>{p}</p>)}</div>
-                <div class="chapter__actions">
-                    <button class="btn btn--primary" type="button" data-sim-start data-needs-webgl><Icon name="play" /> Drive the robot</button>
-                    <a class="btn" href="#work">See the work <Icon name="arrow-down" /></a>
-                </div>
-            </article>
+                <header class="hero step" data-step data-scene="warehouse" data-scene-label="A deployed fleet" data-when="Today">
+                    <p class="hero__kicker reveal">{site.name} <span>· {site.role}, {site.location.split(',')[0]}</span></p>
+                    <h1 class="hero__title reveal">I build robots that work in the <em>real world.</em></h1>
+                    <p class="hero__lede reveal">Robots that move material through factories, yards and open fields, and every layer underneath them. This is how I got here, one layer of the robot at a time.</p>
+                    <div class="hero__actions reveal">
+                        <a class="btn btn--ink" href="#work">Selected work</a>
+                        <a class="btn btn--ghost" href="#making">Follow the journey <Icon name="arrow-down" /></a>
+                    </div>
+                </header>
+
+                <ol class="chapters">
+                    {chapters.map((c, i) => (
+                        <li class="chapter step" id={c.id} data-step data-scene={c.scene} data-scene-label={c.sceneLabel} data-when={c.year}>
+                            <p class="chapter__kicker reveal"><span class="chapter__num">{String(i + 1).padStart(2, '0')}</span>{c.theme}</p>
+                            <h2 class="chapter__title reveal" set:html={accent(c.title)} />
+                            <div class="chapter__body reveal">{c.body.map((p) => <p>{p}</p>)}</div>
+                            {c.readout && (
+                                <p class="readout reveal"><span class="readout__value">{c.readout.value}</span><span class="readout__label">{c.readout.label}</span></p>
+                            )}
+                            {c.project && (
+                                <a class="chapter__link reveal" href={url(`/projects/${c.project}/`)}>Read the full story <Icon name="arrow-right" /></a>
+                            )}
+                        </li>
+                    ))}
+                </ol>
+            </div>
         </section>
 
-        <nav aria-label="Story chapters">
-            <ol class="rail" data-rail>
-                {chapters.map((c) => (
-                    <li style={`--c:${c.accent}`}>
-                        <a href={`#story`}><span class="rail__label">{c.label}</span><span class="rail__dot"></span></a>
-                    </li>
-                ))}
-            </ol>
-        </nav>
+        <!-- ── WORK ─────────────────────────────────────────────────────────── -->
+        <section class="section" id="work">
+            <div class="shell">
+                <header class="section-head">
+                    <p class="section-head__kicker">Selected work</p>
+                    <h2 class="section-head__title">The longer <em>stories.</em></h2>
+                </header>
+                <WorkIndex projects={work} />
+                <p class="section-foot"><a class="link" href={url('/projects/')}>Everything, including what I built before robots <Icon name="arrow-right" /></a></p>
+            </div>
+        </section>
 
-        <div class="after-story">
-            <!-- ── WORK ─────────────────────────────────────────────────── -->
-            <section id="work" class="section">
-                <div class="shell">
-                    <header class="section-head section-head--row">
-                        <div>
-                            <p class="mono">Selected work</p>
-                            <h2>Systems that had to work outside the lab.</h2>
-                            <p>Case studies from across the stack: what the problem was, how I approached it, and what I took away.</p>
-                        </div>
-                        <a class="btn" href={url('/projects/')}>All projects <Icon name="arrow-right" /></a>
-                    </header>
-                    <div class="project-grid project-grid--featured">
-                        {featured.map((p) => <ProjectCard project={p} />)}
-                    </div>
-                </div>
-            </section>
-
-            <!-- ── EXPERIENCE ───────────────────────────────────────────── -->
-            <section id="experience" class="section">
-                <div class="shell">
-                    <header class="section-head">
-                        <p class="mono">Experience</p>
-                        <h2>Where I’ve been building.</h2>
-                    </header>
-                    <ol class="timeline">
-                        {experience.map((r) => (
-                            <li class="timeline__item">
-                                <div class="timeline__when">
-                                    <span class="mono">{r.period}</span>
-                                    {r.location && <span class="mono">{r.location}</span>}
-                                </div>
-                                <div>
-                                    <h3 class="timeline__role">{r.role} <span class="timeline__org">· {r.org}</span></h3>
-                                    <p class="timeline__summary">{r.summary}</p>
-                                    <ul class="timeline__highlights">{r.highlights.map((h) => <li>{h}</li>)}</ul>
-                                    <ul class="chips" aria-label="Focus areas">{r.tags.map((t) => <li>{t}</li>)}</ul>
-                                </div>
-                            </li>
-                        ))}
-                    </ol>
-
-                    <div class="toolbox" aria-label="Capabilities by stack layer">
-                        {toolbox.map((col) => (
-                            <div class="toolbox__col">
-                                <h3 class="mono">{col.layer}</h3>
-                                <ul>{col.items.map((i) => <li>{i}</li>)}</ul>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
-            <!-- ── CONTACT ──────────────────────────────────────────────── -->
-            <section id="contact" class="section">
-                <div class="shell contact">
-                    <div class="contact__intro">
-                        <p class="mono" style="color:var(--accent)">Contact</p>
-                        <h2>Let’s talk, learn, <em>build.</em></h2>
-                        <p>I’m always up for a conversation about robots that need to work in the real world: hard localization problems, perception that has to be trusted, or tooling that makes a fleet operable.</p>
-                    </div>
-                    <div class="contact__card">
-                        <div class="contact__who">
-                            <img src={url('/athar.jpeg')} alt="" width="64" height="64" loading="lazy" />
-                            <div><strong>{site.name}</strong><span>{site.role}</span></div>
-                        </div>
-                        <ul class="contact__links">
-                            <li><a href={`mailto:${site.email}`}><Icon name="mail" /><span><span class="label">Email</span><span class="value">{site.email}</span></span></a></li>
-                            <li><a href={site.linkedin} target="_blank" rel="noopener"><Icon name="linkedin" /><span><span class="label">LinkedIn</span><span class="value">athar-ahmed</span></span></a></li>
-                            <li><a href={site.phoneHref}><Icon name="phone" /><span><span class="label">Phone</span><span class="value">{site.phone}</span></span></a></li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-        </div>
+        <!-- ── CONTACT ──────────────────────────────────────────────────────── -->
+        <section class="section contact" id="contact">
+            <div class="shell">
+                <p class="section-head__kicker">Contact</p>
+                <h2 class="contact__title">Let’s build something that works <em>outside the lab.</em></h2>
+                <a class="contact__email" href={`mailto:${site.email}`}>{site.email}<Icon name="arrow-up-right" /></a>
+                <ul class="contact__links">
+                    <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+                    <li><a href={site.github} target="_blank" rel="noopener">GitHub</a></li>
+                    <li><a href={site.phoneHref}>{site.phone}</a></li>
+                    <li><span>{site.location}</span></li>
+                </ul>
+            </div>
+        </section>
     </main>
 
     <Footer />
 
-    <!-- ── SIMULATION HUD ──────────────────────────────────────────────────── -->
+    <!-- ── FREE-DRIVE HUD ─────────────────────────────────────────────────── -->
     <div id="sim-ui" role="region" aria-label="Free-drive simulation">
         <div class="sim-bar">
             <div class="sim-panel">
                 <strong>Free drive</strong>
-                <span class="sim-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to drive · drag to look · <kbd>Esc</kbd> to exit</span>
+                <span class="sim-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows · drag to look · <kbd>Esc</kbd> to exit</span>
                 <span class="sim-touch-hint" hidden>Use the pad to drive · drag to look</span>
                 <div class="sim-telemetry">SPD <span id="sim-speed">0.00</span> m/s · HDG <span id="sim-heading">000</span>° · BUMPS <span id="sim-bumps">0</span></div>
             </div>
-            <button id="exit-sim-btn" class="btn" type="button">Exit</button>
+            <button id="exit-sim-btn" class="btn btn--ink" type="button">Exit</button>
         </div>
         <div id="sim-controls">
             <button id="btn-w" class="sim-ctrl-btn" type="button" aria-label="Forward">↑</button>
@@ -169,6 +126,7 @@ const last = chapters[chapters.length - 1];
     </div>
 
     <script>
+        import '../scripts/intro.js';
         import '../scripts/scene/main.js';
     </script>
 </Base>

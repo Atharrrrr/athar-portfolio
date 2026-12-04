@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
+import '@fontsource/instrument-serif/400-italic.css';
 import '../styles/global.css';
 import { site, url } from '../data/site';
 
@@ -19,7 +20,8 @@ const ogImage = new URL(url('/og.png'), Astro.site);
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
-    <meta name="theme-color" content="#07090d" />
+    <meta name="theme-color" content="#f6f6f3" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />

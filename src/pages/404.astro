@@ -5,13 +5,13 @@ import Footer from '../components/Footer.astro';
 import { url } from '../data/site';
 ---
 <Base title="Lost">
-    <Nav solid />
+    <Nav />
     <main id="main" class="page">
         <div class="shell page-hero">
-            <p class="mono">404 · Localization lost</p>
-            <h1>No fix on that position.</h1>
-            <p>The page you were looking for isn’t on the map. Let’s get you back to a known waypoint.</p>
-            <p style="margin-top:28px"><a class="btn btn--primary" href={url('/')}>Return home</a></p>
+            <p class="section-head__kicker">404</p>
+            <h1 class="page-hero__title">Localisation <em>lost.</em></h1>
+            <p class="page-hero__lede">There’s nothing at this position on the map. Let’s get you back to a known waypoint.</p>
+            <p style="margin-top:32px"><a class="btn btn--ink" href={url('/')}>Return home</a></p>
         </div>
     </main>
     <Footer />

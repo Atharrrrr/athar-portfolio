@@ -3,31 +3,20 @@ import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
 import Nav from '../../components/Nav.astro';
 import Footer from '../../components/Footer.astro';
-import ProjectCard from '../../components/ProjectCard.astro';
-import { layers, layerOrder } from '../../data/layers';
+import WorkIndex from '../../components/WorkIndex.astro';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const groups = layerOrder
-    .map((key) => ({ key, ...layers[key], items: projects.filter((p) => p.data.layer === key) }))
-    .filter((g) => g.items.length);
 ---
-<Base title="Work" description="Robotics case studies by Athar Ahmed across perception, localization, planning, hardware and operator tooling.">
-    <Nav current="work" solid />
+<Base title="Work" description="Stories from building autonomous robots: localisation, perception, navigation, site simulation, hardware, and what came before.">
+    <Nav current="work" />
     <main id="main" class="page">
         <div class="shell">
             <header class="page-hero">
-                <p class="mono">Work</p>
-                <h1>Case studies from every layer of the stack.</h1>
-                <p>Organised the way the robot is: from what it senses, to where it is, to what it decides, to the hardware that carries it out and the tools people use to run it.</p>
+                <p class="section-head__kicker">Work</p>
+                <h1 class="page-hero__title">Stories from <em>the field.</em></h1>
+                <p class="page-hero__lede">Each one is a layer of a robot, how it was built, and what it took to make it hold up outside the lab.</p>
             </header>
-            {groups.map((g) => (
-                <section class="layer-group" id={g.key} aria-labelledby={`h-${g.key}`}>
-                    <h2 class="mono" id={`h-${g.key}`} style={`color:${g.color}`}>{g.label}</h2>
-                    <div class="project-grid">
-                        {g.items.map((p) => <ProjectCard project={p} />)}
-                    </div>
-                </section>
-            ))}
+            <WorkIndex projects={projects} />
         </div>
     </main>
     <Footer />

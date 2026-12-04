@@ -21,38 +21,36 @@ const d = project.data;
 const layer = layers[d.layer];
 ---
 <Base title={d.title} description={d.summary}>
-    <Nav current="work" solid />
+    <Nav current="work" />
     <main id="main" class="page case" style={`--c:${layer.color}`}>
         <article class="shell">
-            <header class="page-hero">
+            <header class="page-hero case__hero">
                 <a class="back-link" href={url('/projects/')}><Icon name="arrow-left" /> All work</a>
-                <p class="mono" style="margin-top:28px">{layer.label}</p>
-                <h1>{d.title}</h1>
-                <p>{d.summary}</p>
-                <dl class="case__meta">
-                    <div><dt class="mono">Role</dt><dd>{d.role}</dd></div>
-                    <div><dt class="mono">When</dt><dd>{d.period}</dd></div>
-                    {d.platform && <div><dt class="mono">Platform</dt><dd>{d.platform}</dd></div>}
-                </dl>
+                <p class="case__layer"><i></i>{layer.label} <span>· {d.year}</span></p>
+                <h1 class="page-hero__title">{d.title}</h1>
+                <p class="page-hero__lede">{d.summary}</p>
+                {d.highlight && (
+                    <p class="readout readout--case"><span class="readout__value">{d.highlight.value}</span><span class="readout__label">{d.highlight.label}</span></p>
+                )}
             </header>
             <div class="case__layout">
                 <div class="prose"><Content /></div>
                 <aside class="case__aside">
                     {d.stack.length > 0 && (
                         <div>
-                            <h2 class="mono">Stack</h2>
-                            <ul class="chips">{d.stack.map((s) => <li>{s}</li>)}</ul>
+                            <h2 class="case__aside-title">Built with</h2>
+                            <ul class="case__stack">{d.stack.map((s) => <li>{s}</li>)}</ul>
                         </div>
                     )}
                     {d.link && (
-                        <a class="btn" href={d.link.href} target="_blank" rel="noopener">{d.link.label} <Icon name="arrow-up-right" /></a>
+                        <a class="link" href={d.link.href} target="_blank" rel="noopener">{d.link.label} <Icon name="arrow-up-right" /></a>
                     )}
                 </aside>
             </div>
             {next.id !== project.id && (
                 <a class="next-project" href={url(`/projects/${next.id}/`)}>
-                    <span><span class="mono">Next project</span><strong>{next.data.title}</strong></span>
-                    <span class="project-card__arrow" style={`--c:${layers[next.data.layer].color}`}><Icon name="arrow-right" /></span>
+                    <span class="next-project__label">Next story</span>
+                    <span class="next-project__title">{next.data.title} <Icon name="arrow-right" /></span>
                 </a>
             )}
         </article>

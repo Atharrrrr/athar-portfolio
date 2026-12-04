@@ -6,15 +6,14 @@ const projects = defineCollection({
     loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
     schema: z.object({
         title: z.string(),
-        /** One-line pitch shown on cards and at the top of the case study. */
+        /** One line: what it is and why it matters. */
         summary: z.string(),
-        /** Stack layer — matches a chapter in the 3D story. */
-        layer: z.enum(['perception', 'localization', 'planning', 'hardware', 'operator', 'full-stack']),
-        role: z.string(),
-        period: z.string(),
-        platform: z.string().optional(),
+        layer: z.enum(['localization', 'perception', 'navigation', 'systems', 'hardware', 'making']),
+        year: z.string(),
+        /** A few key technologies, shown quietly on the case study. */
         stack: z.array(z.string()).default([]),
-        /** Lower numbers sort first. */
+        /** A single number worth remembering (optional). */
+        highlight: z.object({ value: z.string(), label: z.string() }).optional(),
         order: z.number().default(100),
         featured: z.boolean().default(false),
         link: z.object({ label: z.string(), href: z.string() }).optional(),

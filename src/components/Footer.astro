@@ -3,14 +3,10 @@ import { site, url } from '../data/site';
 const year = new Date().getFullYear();
 ---
 <footer class="site-footer">
-    <div class="shell">
-        <span>© {year} {site.name}. Designed and built by hand.</span>
-        <nav aria-label="Footer">
-            <a href={url('/projects/')}>Work</a>
-            <a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a>
-            <a href={site.github} target="_blank" rel="noopener">GitHub</a>
-            <a href={`mailto:${site.email}`}>Email</a>
-        </nav>
+    <div class="shell site-footer__inner">
+        <span>© {year} {site.name}</span>
+        <span class="site-footer__made">Built by hand, from the wires up.</span>
+        <a href={url('/')}>Back to top ↑</a>
     </div>
     <img src="https://hits.sh/atharrrrr.github.io/athar-portfolio.svg" alt="" width="1" height="1" loading="lazy" style="position:absolute;width:1px;height:1px;opacity:0" />
 </footer>

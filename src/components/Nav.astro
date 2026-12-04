@@ -1,32 +1,28 @@
 ---
 import { site, url } from '../data/site';
-interface Props { current?: 'home' | 'work' | 'experience' | 'contact'; solid?: boolean; }
-const { current = 'home', solid = false } = Astro.props;
+interface Props { current?: 'home' | 'work'; }
+const { current = 'home' } = Astro.props;
 ---
-<header class="nav" data-solid={solid ? '' : undefined} data-nav data-always-solid={solid ? '' : undefined}>
+<header class="nav" data-nav>
     <div class="nav__inner">
         <a class="nav__brand" href={url('/')} aria-label={`${site.name}, home`}>
-            <span class="nav__mark">AA</span>
-            <span class="nav__brand-name">{site.name}</span>
+            <span class="nav__mark" aria-hidden="true"></span>{site.name}
         </a>
         <nav aria-label="Primary">
             <ul class="nav__links">
+                <li class="nav__hide-sm"><a href={url('/#making')}>Journey</a></li>
                 <li><a href={url('/projects/')} aria-current={current === 'work' ? 'page' : undefined}>Work</a></li>
-                <li><a href={url('/#experience')}>Experience</a></li>
-                <li class="nav__hide-sm"><a href={`mailto:${site.email}`}>Email</a></li>
-                <li><a class="nav__cta" href={url('/#contact')}>Contact</a></li>
+                <li><a href={url('/#contact')}>Contact</a></li>
             </ul>
         </nav>
     </div>
 </header>
 
 <script>
-    // Give the nav a solid backdrop once the page has scrolled.
     const nav = document.querySelector<HTMLElement>('[data-nav]');
-    if (nav && !nav.hasAttribute('data-always-solid')) {
-        const onScroll = () => nav.toggleAttribute('data-solid', scrollY > 24 && !('storyActive' in document.body.dataset));
+    if (nav) {
+        const onScroll = () => nav.toggleAttribute('data-scrolled', scrollY > 8);
         addEventListener('scroll', onScroll, { passive: true });
-        addEventListener('story:change', onScroll);
         onScroll();
     }
 </script>

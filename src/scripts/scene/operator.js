@@ -1,8 +1,9 @@
 /**
  * operator.js
- * The "Operator tools" scene: a cluster of floating console screens (fleet
- * map, telemetry, system status, camera feed, mission) drawn into canvas
- * textures and redrawn at a low frame rate. The whole cluster turns to face
+ * The "site simulation" scene: a cluster of floating screens (site model with
+ * a simulated fleet, throughput, scenario results, battery, evaluation steps)
+ * drawn into canvas textures and redrawn at a low frame rate. The numbers are
+ * illustrative: it depicts the kind of tool, not real customer data. The whole cluster turns to face
  * the orbiting camera, so it always reads as a dashboard.
  *
  * Exports: buildOperator(scene, camera) → { operatorGroup, tick(t) }
@@ -72,7 +73,7 @@ function pointOnPath(pts, u) {
 // ── panel painters ────────────────────────────────────────────────────────────
 function drawMap(ctx, w, h, t) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
-    header(ctx, w, 'FLEET MAP · SITE 01', C.amber, 'AMR-01 · AUTO');
+    header(ctx, w, 'SITE MODEL · SCENARIO B', C.amber, 'SIM ×20');
     const top = 56, pad = 18;
     grid(ctx, pad, top, w - pad * 2, h - top - pad, 32);
 
@@ -97,34 +98,32 @@ function drawMap(ctx, w, h, t) {
 
     // Path
     const path = [[60, h - 50], [60, top + 222], [520, top + 222], [w - 260, top + 222], [w - 260, h - 60], [w - 60, h - 60]];
-    ctx.strokeStyle = 'rgba(245,179,1,0.35)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
+    ctx.strokeStyle = 'rgba(245,179,1,0.55)'; ctx.lineWidth = 3; ctx.setLineDash([10, 8]);
     ctx.beginPath(); path.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
     ctx.setLineDash([]);
-    const u = (t * 0.05) % 1;
-    const p = pointOnPath(path, u);
-    ctx.strokeStyle = C.amber; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(path[0][0], path[0][1]);
-    for (let i = 1; i <= p.seg; i++) ctx.lineTo(path[i][0], path[i][1]);
-    ctx.lineTo(p.x, p.y); ctx.stroke();
+    // Simulated fleet: several robots spread along the same route
+    for (let k = 0; k < 4; k++) {
+        const p = pointOnPath(path, (t * 0.04 + k / 4) % 1);
+        if (k === 0) {
+            const ring = (t * 1.4) % 1;
+            ctx.strokeStyle = `rgba(34,211,238,${(1 - ring) * 0.6})`; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(p.x, p.y, 12 + ring * 50, 0, 7); ctx.stroke();
+        }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+        ctx.fillStyle = k === 0 ? C.amber : '#c9d3df'; ctx.fillRect(-13, -9, 26, 18);
+        ctx.fillStyle = C.bg; ctx.fillRect(5, -5, 4, 10);
+        ctx.restore();
+    }
     // Waypoints
     path.forEach(([x, y]) => { ctx.fillStyle = C.bg; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = C.amber; ctx.lineWidth = 2; ctx.stroke(); });
-
-    // Robot + scan ring
-    const ring = (t * 1.4) % 1;
-    ctx.strokeStyle = `rgba(34,211,238,${(1 - ring) * 0.6})`; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 12 + ring * 60, 0, 7); ctx.stroke();
-    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
-    ctx.fillStyle = C.amber; ctx.fillRect(-14, -10, 28, 20);
-    ctx.fillStyle = C.bg; ctx.fillRect(6, -6, 5, 12);
-    ctx.restore();
 }
 
 function drawTelemetry(ctx, w, h, t) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
-    header(ctx, w, 'TELEMETRY', C.cyan, '20 Hz');
+    header(ctx, w, 'THROUGHPUT', C.cyan, 'LIVE RUN');
     const series = [
-        { label: 'SPEED', unit: 'm/s', color: C.cyan, f: (x) => 1.1 + 0.35 * Math.sin(x * 1.3) + 0.12 * Math.sin(x * 4.1) },
-        { label: 'LOC. CONF', unit: '%', color: C.green, f: (x) => 96 + 2.5 * Math.sin(x * 0.7) + 1.2 * Math.sin(x * 3.3) },
+        { label: 'JOBS / HOUR', unit: '', dp: 0, color: C.cyan, f: (x) => 176 + 9 * Math.sin(x * 0.9) + 4 * Math.sin(x * 3.1) },
+        { label: 'FLEET UTILISATION', unit: '%', dp: 0, color: C.green, f: (x) => 78 + 6 * Math.sin(x * 0.6) + 2 * Math.sin(x * 2.7) },
     ];
     const rowH = (h - 60) / series.length;
     series.forEach((s, i) => {
@@ -132,7 +131,7 @@ function drawTelemetry(ctx, w, h, t) {
         const v = s.f(t);
         ctx.font = `500 14px ${MONO}`; ctx.fillStyle = C.dim; ctx.fillText(s.label, 18, y0 + 14);
         ctx.font = `700 24px ${MONO}`; ctx.fillStyle = C.text; ctx.textAlign = 'right';
-        ctx.fillText(`${v.toFixed(s.unit === '%' ? 1 : 2)} ${s.unit}`, w - 18, y0 + 16); ctx.textAlign = 'left';
+        ctx.fillText(`${v.toFixed(s.dp)}${s.unit ? ' ' + s.unit : ''}`, w - 18, y0 + 16); ctx.textAlign = 'left';
         let lo = Infinity, hi = -Infinity;
         const N = 90, vals = [];
         for (let k = 0; k < N; k++) { const x = s.f(t - (N - k) * 0.06); vals.push(x); lo = Math.min(lo, x); hi = Math.max(hi, x); }
@@ -155,14 +154,14 @@ function drawStatus(ctx, w, h, t) {
     const hh = String(Math.floor(up / 3600)).padStart(2, '0');
     const mm = String(Math.floor(up / 60) % 60).padStart(2, '0');
     const ss = String(up % 60).padStart(2, '0');
-    header(ctx, w, 'SYSTEM', C.green, `UP ${hh}:${mm}:${ss}`);
+    header(ctx, w, 'SCENARIO', C.green, `T+${hh}:${mm}:${ss}`);
     const rows = [
-        ['LIDAR', 'OK · 10 Hz', C.green],
-        ['CAMERA', 'OK · 30 fps', C.green],
-        ['GNSS', 'RTK FIXED', C.green],
-        ['PLANNER', 'FOLLOWING', C.amber],
-        ['CONTROL', 'NOMINAL', C.green],
-        ['E-STOP', 'ARMED', C.sky],
+        ['ROUTE FEASIBILITY', 'PASS', C.green],
+        ['FLEET SIZE', '12 AMRs', C.green],
+        ['CYCLE TIME', '6m 40s', C.green],
+        ['THROUGHPUT', 'TARGET MET', C.amber],
+        ['BATTERY MARGIN', '24 %', C.green],
+        ['CHARGERS', '3 DOCKS', C.sky],
     ];
     const rh = (h - 64) / rows.length;
     rows.forEach(([k, v, c], i) => {
@@ -176,40 +175,30 @@ function drawStatus(ctx, w, h, t) {
     });
 }
 
-function drawCamera(ctx, w, h, t) {
-    const g = ctx.createLinearGradient(0, 45, 0, h);
-    g.addColorStop(0, '#1a2230'); g.addColorStop(1, '#0b0f15');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    header(ctx, w, 'CAM · FRONT', C.violet, '');
-    // Perspective floor lines
-    const vx = w * 0.5, vy = 120;
-    ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
-    for (let k = -6; k <= 6; k++) { ctx.beginPath(); ctx.moveTo(vx, vy); ctx.lineTo(vx + k * 120, h); ctx.stroke(); }
-    // Silhouettes
-    ctx.fillStyle = '#2b3646';
-    const px = w * 0.3 + Math.sin(t * 0.5) * 30;
-    ctx.fillRect(px, 150, 34, 110); ctx.beginPath(); ctx.arc(px + 17, 138, 15, 0, 7); ctx.fill();
-    ctx.fillRect(w * 0.62, 210, 110, 60);
-    // Boxes
-    const box = (x, y, bw, bh, label, conf, col) => {
-        ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.strokeRect(x, y, bw, bh);
-        ctx.font = `700 13px ${MONO}`;
-        const txt = `${label} ${conf}`;
-        const tw = ctx.measureText(txt).width + 12;
-        ctx.fillStyle = col; ctx.fillRect(x - 1.25, y - 22, tw, 22);
-        ctx.fillStyle = '#0b0f15'; ctx.fillText(txt, x + 5, y - 10);
-    };
-    box(px - 8, 116, 50, 152, 'PERSON', '0.94', '#f472b6');
-    box(w * 0.62 - 8, 200, 126, 78, 'PALLET', '0.91', '#86efac');
-    // REC
-    if (Math.floor(t * 1.5) % 2 === 0) { ctx.fillStyle = C.red; ctx.beginPath(); ctx.arc(w - 70, 23, 6, 0, 7); ctx.fill(); }
-    ctx.font = `600 14px ${MONO}`; ctx.fillStyle = C.text; ctx.textAlign = 'right'; ctx.fillText('REC', w - 18, 24); ctx.textAlign = 'left';
+function drawBattery(ctx, w, h, t) {
+    ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+    header(ctx, w, 'BATTERY · SOC', C.violet, '8 h SHIFT');
+    const x0 = 18, y0 = 60, gw = w - 36, gh = h - 80;
+    grid(ctx, x0, y0, gw, gh, 28);
+    ctx.fillStyle = 'rgba(248,113,113,0.12)'; ctx.fillRect(x0, y0 + gh * 0.8, gw, gh * 0.2);
+    const cols = [C.violet, C.cyan, C.amber];
+    cols.forEach((col, k) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 120; i++) {
+            const x = i / 120;
+            const ph = (x * 2.6 + k * 0.33 + t * 0.02) % 1;
+            const soc = ph < 0.8 ? 1 - ph * 0.95 : 0.24 + (ph - 0.8) / 0.2 * 0.76;
+            const px = x0 + x * gw, py = y0 + gh * (1 - soc) * 0.92 + 4;
+            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+        }
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.stroke();
+    });
 }
 
 function drawMission(ctx, w, h, t) {
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
-    header(ctx, w, 'MISSION', C.sky, 'ROUTE B');
-    const steps = ['Undock', 'Aisle 3 pickup', 'Speed zone', 'Drop-off', 'Return'];
+    header(ctx, w, 'EVALUATION', C.sky, 'SCENARIO B');
+    const steps = ['Route feasibility', 'Fleet sizing', 'Cycle time', 'Throughput', 'Battery'];
     const prog = ((t * 0.05) % 1) * steps.length;
     const rh = (h - 110) / steps.length;
     steps.forEach((s, i) => {
@@ -279,30 +268,19 @@ export function buildOperator(scene, camera) {
     addScreen(drawMap,       5.4, 3.3,  2.9,  2.0, 0.0);
     addScreen(drawStatus,    3.0, 2.3,  7.4,  2.5, 1.3);
     addScreen(drawTelemetry, 3.0, 2.3,  7.4, -0.2, 2.1);
-    addScreen(drawCamera,    2.6, 1.75, 1.2, -1.0, 0.7);
+    addScreen(drawBattery,   2.6, 1.75, 1.2, -1.0, 0.7);
     addScreen(drawMission,   2.6, 1.75, 4.0, -1.0, 2.8);
 
     let lastDraw = -1;
     const camOffset = new THREE.Vector3();
 
     function tick(t) {
-        // Layout: shift right of the chapter card on wide screens; centre and
-        // shrink on portrait screens where the card sits at the bottom.
-        // Cluster spans local x ∈ [-0.1, 8.9] (centre 4.4), y ∈ [-1.9, 3.7] (centre 0.9).
+        // Fit the cluster (x ∈ [-0.1, 8.9], y ∈ [-1.9, 3.7]) into the stage, centred.
         const visH = 2 * 15 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
         const visW = visH * camera.aspect;
-        if (innerWidth > 760) {
-            const cardFrac = Math.min(0.55, (Math.min(56, innerWidth * 0.04) + 480) / innerWidth);
-            const left = visW * (cardFrac - 0.5) + 0.3;
-            const right = visW * (0.5 - 160 / innerWidth); // clear of the chapter rail
-            const s = Math.min(1, (right - left) / 9.2, (visH - 1.2) / 5.8);
-            cluster.scale.setScalar(s);
-            cluster.position.set((left + right) / 2 - 4.4 * s, -0.4 * s, 0);
-        } else {
-            const s = Math.min(1, (visW - 0.6) / 9.2);
-            cluster.scale.setScalar(s);
-            cluster.position.set(-4.4 * s, visH * 0.22 - 0.9 * s, 0);
-        }
+        const s = Math.min(1, (visW - 1.2) / 9.2, (visH - 1.4) / 5.8);
+        cluster.scale.setScalar(s);
+        cluster.position.set(-4.4 * s, -0.9 * s, 0);
 
         camOffset.copy(camera.position).sub(TARGET);
         pivot.rotation.y = Math.atan2(camOffset.x, camOffset.z);

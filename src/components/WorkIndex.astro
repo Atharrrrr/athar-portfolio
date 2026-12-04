@@ -1,0 +1,26 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { layers } from '../data/layers';
+import { url } from '../data/site';
+import Icon from './Icon.astro';
+interface Props { projects: CollectionEntry<'projects'>[]; numbered?: boolean; }
+const { projects, numbered = true } = Astro.props;
+---
+<ol class="work">
+    {projects.map((p, i) => (
+        <li>
+            <a class="work__row" href={url(`/projects/${p.id}/`)} style={`--c:${layers[p.data.layer].color}`}>
+                {numbered && <span class="work__num">{String(i + 1).padStart(2, '0')}</span>}
+                <span class="work__main">
+                    <span class="work__title">{p.data.title}</span>
+                    <span class="work__summary">{p.data.summary}</span>
+                </span>
+                <span class="work__meta">
+                    <span class="work__layer"><i></i>{layers[p.data.layer].label}</span>
+                    {p.data.highlight && <span class="work__highlight">{p.data.highlight.value}</span>}
+                </span>
+                <span class="work__arrow"><Icon name="arrow-up-right" /></span>
+            </a>
+        </li>
+    ))}
+</ol>

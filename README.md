@@ -4,10 +4,11 @@ My slice of the internet: a robotics stack you can scroll through.
 
 **Live:** https://atharrrrr.github.io/athar-portfolio/
 
-The home page is a live Three.js scene. A robot drives through a warehouse
-while the page moves through LiDAR, vision, RTK-GNSS, planning, hardware and
-operator tooling, and you can take the robot for a drive at the end. Below
-the scene are case studies, experience and contact.
+The home page tells one story: the journey from wiring a robot's harness to
+designing whole systems, one layer of the robot at a time. As you scroll, a
+framed 3D stage beside the text follows along: x-ray hardware, LiDAR
+odometry, obstacle detection, RTK-GNSS, Nav2 site rules and a site
+simulation. You can take the robot for a drive at any point.
 
 ## Stack
 
@@ -28,9 +29,9 @@ npm run preview
 
 | What | Where |
 | --- | --- |
-| Story chapters (copy, timing, colours) | `src/data/chapters.ts` |
-| Experience timeline + toolbox | `src/data/experience.ts` |
+| Journey chapters (copy, scene per chapter) | `src/data/journey.ts` |
 | Contact details | `src/data/site.ts` |
+| Scene camera and parameters per chapter | `src/scripts/scene/director.js` |
 | Project case studies | `src/content/projects/*.md` |
 | 3D scene modules | `src/scripts/scene/` |
 | Styles | `src/styles/global.css` |
@@ -43,10 +44,10 @@ Create `src/content/projects/my-project.md`:
 ---
 title: My project
 summary: One line on what it is and why it matters.
-layer: perception        # perception | localization | planning | hardware | operator | full-stack
-role: Robotics Engineer
-period: "2025"
+layer: perception        # localization | perception | navigation | systems | hardware | making
+year: "2025"
 stack: [ROS 2, C++]
+highlight: { value: "15 km", label: "optional single number" }
 featured: true           # show on the home page
 order: 1                 # lower sorts first
 ---
@@ -58,9 +59,11 @@ order: 1                 # lower sorts first
 Images go in `public/projects/` and are referenced as
 `/athar-portfolio/projects/<file>`.
 
-### Tuning the story
+### Tuning the journey
 
-Each chapter in `src/data/chapters.ts` has a `weight`, which is how many
-screen-heights of scrolling it gets, and an `sp` range, which is the slice of
-the 3D timeline it shows. Change `weight` to give a chapter more reading time.
-The scene transitions themselves are in `src/scripts/scene/animation.js`.
+Each chapter in `src/data/journey.ts` names a `scene`. The scenes are defined
+in `SCENES` at the top of `src/scripts/scene/director.js`: which environment
+they use, where the robot drives, and the camera's orbit radius, angle and
+target. Within one environment the director glides between scenes, and
+switching environments fades through the page colour. Add `?debug` to the
+URL to expose `window.__stage` for tuning camera values live.

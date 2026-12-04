@@ -1,12 +1,12 @@
-/** Stack layers — used to colour-code and group projects. Keys match the project schema. */
+/** Themes used to group and colour-code projects. Keys match the project schema. */
 export const layers = {
-    perception: { label: 'Perception', color: '#22d3ee' },
-    localization: { label: 'Localization', color: '#4ade80' },
-    planning: { label: 'Planning', color: '#fb923c' },
-    hardware: { label: 'Hardware & control', color: '#f472b6' },
-    operator: { label: 'Operator tools', color: '#38bdf8' },
-    'full-stack': { label: 'Full stack', color: '#f5b301' },
+    localization: { label: 'Localisation', color: '#0e9f6e' },
+    perception: { label: 'Perception & safety', color: '#0891b2' },
+    navigation: { label: 'Navigation', color: '#ea580c' },
+    systems: { label: 'Systems', color: '#7c3aed' },
+    hardware: { label: 'Hardware', color: '#db2777' },
+    making: { label: 'Making', color: '#ca8a04' },
 } as const;
 
 export type LayerKey = keyof typeof layers;
-export const layerOrder: LayerKey[] = ['planning', 'perception', 'localization', 'hardware', 'operator', 'full-stack'];
+export const layerOrder: LayerKey[] = ['localization', 'perception', 'navigation', 'systems', 'hardware', 'making'];
