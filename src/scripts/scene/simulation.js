@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { buildCostmap } from './planner.js';
 import { stepVehicle, fmtTime, esc } from './game/kit.js';
 import { LEVELS } from './game/levels/index.js';
+import { track } from '../track.js';
 
 export function initSimulation(deps) {
     const {
@@ -182,6 +183,7 @@ export function initSimulation(deps) {
         amrGroup.rotation.set(0, 0, 0);
         l.setup(ctx);
         lastTime = performance.now() / 1000;
+        track('level-start', { level: l.title });
     }
 
     function teardownLevel() {
@@ -204,6 +206,7 @@ export function initSimulation(deps) {
         el.resultNote.textContent = result.note || '';
         el.next.hidden = briefIndex >= LEVELS.length - 1;
         setModal('result');
+        track('level-finish', { level: l.title, stars: result.stars, score: String(result.score) });
     }
 
     // ── input ─────────────────────────────────────────────────────────────────
@@ -257,6 +260,7 @@ export function initSimulation(deps) {
         camera.position.set(0, 20, -16);
         if (Number.isInteger(levelIndex)) openBrief(levelIndex); else openMenu();
         lastTime = performance.now() / 1000;
+        track('game-open', { from: Number.isInteger(levelIndex) ? `level ${levelIndex + 1}` : 'campaign' });
     }
 
     function exitSim() {

@@ -6,6 +6,8 @@
  * corner labels and the timeline progress line.
  */
 
+import { trackOnce } from '../track.js';
+
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 export function createJourney() {
@@ -41,6 +43,7 @@ export function createJourney() {
             if (indexEl) indexEl.textContent = `${String(i).padStart(2, '0')} / ${String(steps.length - 1).padStart(2, '0')}`;
             if (whenEl) whenEl.textContent = s.when || '';
             active = i;
+            trackOnce('journey', { step: `${String(i).padStart(2, '0')} ${s.sceneLabel || ''}`.trim() });
         }
 
         if (progressEl && track) {

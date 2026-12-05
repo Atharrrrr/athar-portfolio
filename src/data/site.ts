@@ -9,6 +9,17 @@ export const site = {
     phoneHref: 'tel:+919353729262',
     linkedin: 'https://www.linkedin.com/in/athar-ahmed-2ba617208',
     github: 'https://github.com/atharrrrr',
+    /**
+     * Visitor analytics (Umami Cloud, free Hobby plan, cookieless).
+     * Paste the "Website ID" from cloud.umami.is → Settings → Websites.
+     * Left empty, no analytics script is loaded at all.
+     */
+    analytics: {
+        umamiId: '',
+        script: 'https://cloud.umami.is/script.js',
+        /** Only count visits on the live site, not local dev or previews. */
+        domains: 'atharrrrr.github.io',
+    },
 };
 
 /** Prefix an internal path with the configured base (e.g. /athar-portfolio). */

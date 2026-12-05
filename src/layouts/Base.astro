@@ -22,6 +22,9 @@ const ogImage = new URL(url('/og.png'), Astro.site);
     <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
     <meta name="theme-color" content="#f6f6f3" />
     <script is:inline>document.documentElement.classList.add('js')</script>
+    {site.analytics.umamiId && (
+        <script is:inline defer src={site.analytics.script} data-website-id={site.analytics.umamiId} data-domains={site.analytics.domains}></script>
+    )}
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={fullTitle} />
@@ -39,5 +42,6 @@ const ogImage = new URL(url('/og.png'), Astro.site);
 <body class={bodyClass}>
     <a class="skip-link" href="#main">Skip to content</a>
     <slot />
+    <script>import '../scripts/track.js';</script>
 </body>
 </html>
