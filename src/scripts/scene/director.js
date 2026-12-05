@@ -231,12 +231,27 @@ export function startDirector(deps) {
 
         if (sim.isSimulationMode) {
             veil.style.opacity = '0';
-            vslam?.render(0);
+            if (!resetAfterSim) {
+                // entering a game: switch off every chapter overlay so none of
+                // them (predictions, chips, safety fields, satellite) leaks in
+                vslam?.render(0);
+                planViz.update(t, 0, 0);
+                overlays.update(t, {});
+                satGroup.visible = signalLine.visible = false;
+                planningGroup.visible = false;
+                planningLabelObjs.forEach((o) => { o.visible = false; });
+                detLabelObjs.forEach((o) => { o.visible = false; });
+                if (lane) lane.visible = false;
+            }
             resetAfterSim = true;
             sim.tickSim(t);
             return;
         }
-        if (resetAfterSim) { resetAfterSim = false; first = true; twin.group.visible = false; }
+        if (resetAfterSim) {
+            // back from a game: snap straight to this chapter's state
+            resetAfterSim = false; first = true; twin.group.visible = false;
+            for (const k in cur) cur[k] = 0;
+        }
 
         const { scene: key, f, visible } = journey.update();
         if (!visible && !first) return;

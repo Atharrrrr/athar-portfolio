@@ -103,7 +103,7 @@ const work = (await getCollection('projects'))
                 <div class="play__copy">
                     <p class="section-head__kicker">Try it</p>
                     <h2 class="section-head__title">Bring up <em>a robot.</em></h2>
-                    <p class="play__lede">An eight-level campaign through the whole stack. Wire the harness, tune a PID controller, map a dark warehouse while your odometry drifts, sort boxes with a robot arm, plan routes around spills with A*, dispatch a fleet and untangle its deadlocks, catch failures early with an anomaly model, and finally teach a neural network to drive by showing it how.</p>
+                    <p class="play__lede">An eight-level campaign through the whole stack. Wire the harness, tune a PID controller, map a dark warehouse while your odometry drifts, sort boxes with a robot arm, plan routes around spills with eleven planners from A* and Theta* to RRT* and PRM, dispatch a fleet and untangle its deadlocks, catch failures early with an anomaly model, and finally teach a neural network to drive by showing it how.</p>
                     <ol class="play__levels">
                         <li><button type="button" data-sim-start="0" data-needs-webgl><span>01</span>Wire it</button></li>
                         <li><button type="button" data-sim-start="1" data-needs-webgl><span>02</span>Tune it</button></li>
@@ -119,7 +119,7 @@ const work = (await getCollection('projects'))
                 <div class="play__viz">
                     <SearchTeaser algo="dijkstra" label="Dijkstra" />
                     <SearchTeaser algo="astar" label="A*" />
-                    <p class="play__note">From level 5: same map, same shortest route. A* reaches it by exploring a fraction of the cells.</p>
+                    <p class="play__note">From level 5: same map, same shortest route. A* reaches it by exploring a fraction of the cells. The level has nine more planners to race.</p>
                 </div>
             </div>
         </section>

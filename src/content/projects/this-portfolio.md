@@ -3,7 +3,7 @@ title: This site
 summary: A robot you can scroll through layer by layer, then put to work with real path planners.
 layer: making
 year: "2026"
-stack: [Three.js, WebGL shaders, PID, SLAM, Inverse kinematics, A*, Anomaly detection, Behaviour cloning, Astro]
+stack: [Three.js, WebGL shaders, PID, SLAM, Inverse kinematics, A* / JPS / Theta*, RRT* / PRM, Anomaly detection, Behaviour cloning, Astro]
 link: { label: Source on GitHub, href: "https://github.com/atharrrrr/athar-portfolio" }
 ---
 
@@ -23,7 +23,7 @@ An eight-level campaign that follows the robot up its stack. Each level is a sma
 2. **Tune it.** A PID steering controller on a slalom, with steering lag, a slew limit, sensor noise, a filtered derivative and a weak wheel, so P, I and D each earn their place. Scored on RMS cross-track error.
 3. **Map it.** SLAM in the dark. The map is built from LiDAR at the *estimated* pose, and odometry drifts. Returning to a mapped place closes a loop and relaxes the error back along the trajectory, and fiducial markers give absolute fixes. Scored on coverage × accuracy.
 4. **Pick it.** A 4-axis arm with analytic inverse kinematics intercepts boxes on a moving belt and sorts out the defects.
-5. **Deliver it.** Timed pick-and-drop with a real planning stack: an inflated costmap from the warehouse's collision volumes, Dijkstra / A* / greedy search replayed on the floor, line-of-sight smoothing and a pure-pursuit autopilot. Spills block aisles mid-route and force a replan, people trip the safety field, and the battery needs a charger.
+5. **Deliver it.** A planning lab on the warehouse costmap with eleven planners in three families. Grid search: BFS, Dijkstra, A*, Weighted A*, greedy best-first and Jump Point Search. Any-angle: Theta*. Sampling: RRT, RRT-Connect, RRT* and PRM. Grid planners replay their expansion on the floor, and sampling planners grow their trees. "Compare" races all eleven on the same start and goal, draws every route, and tabulates path length, cells or nodes explored, and plan time. Meanwhile spills block aisles and force replans, people trip the safety field, and the battery needs a charger.
 6. **Run the fleet.** Dispatch three robots to a live order board. Each plans with A*; they yield by priority, and deadlocks are broken by replanning around the blocker.
 7. **Diagnose it.** Predictive maintenance on the fleet. An unsupervised anomaly model learns each robot's normal telemetry (Welford mean and variance), scores live readings as a smoothed z-score, and fits a trend to estimate remaining useful life. You set the alert threshold, trading false alarms from harmless glitches against missed faults, and decide who goes to maintenance.
 8. **Teach it.** Behaviour cloning. You drive laps while the robot records nine range readings and your steering; a small neural network (9 → 12 tanh → 1, trained with Adam on mirrored samples) learns from the demonstrations in the browser, then drives the track on its own. You can watch its activations live.

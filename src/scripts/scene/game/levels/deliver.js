@@ -8,7 +8,7 @@
  */
 
 import * as THREE from 'three';
-import { plan, smooth, ALGORITHMS } from '../../planner.js';
+import { planAny, PLANNERS, PLANNER_KEYS } from '../../planners.js';
 import { pursue, makeMarker, disposeMarker, routeMesh, disposeMesh, stationPicker } from '../kit.js';
 
 const BONUS = 15;
@@ -18,13 +18,14 @@ const C = { cost: [96, 104, 120, 46], seen: [56, 189, 248, 58], front: [124, 58,
 
 export default {
     id: 'deliver', layer: 'Planning', title: 'Deliver it',
-    tagline: 'A*, spills, people and a battery',
+    tagline: '11 planners, spills, people, battery',
     time: 90, scoreLabel: 'Delivered',
     brief: {
         title: 'From <em>a path</em> to a plan.',
-        text: 'Move crates from pick-up to drop-off before the shift ends. Plan with Dijkstra, A* or greedy search, then hand over to the autopilot. The site won’t sit still.',
+        text: 'Move crates from pick-up to drop-off before the shift ends. Choose from eleven planners (grid search, any-angle and sampling-based), watch each one search, then hand over to the autopilot. The site won’t sit still.',
         how: [
-            'Pick a planner (<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>), <b>Plan</b> (<kbd>P</kbd>) and watch it search, then <b>Autopilot</b> (<kbd>Space</kbd>). Or just drive.',
+            'Pick a planner (<kbd>1</kbd>–<kbd>0</kbd>), <b>Plan</b> (<kbd>P</kbd>) and watch it search: grid planners flood the costmap, sampling planners grow trees. Then <b>Autopilot</b> (<kbd>Space</kbd>), or just drive.',
+            '<b>Compare all</b> (<kbd>C</kbd>) races every planner on the same start and goal and draws all eleven routes.',
             '<b>Spills</b> block aisles mid-route. The costmap updates and you must replan (the autopilot does it for you).',
             'Watch the <b>battery</b>: park on a green charger to top up. People in the <b>safety field</b> stop the robot.',
         ],
@@ -69,14 +70,18 @@ export default {
         [s.field, s.fieldEdge].forEach((m) => { m.rotation.x = -Math.PI / 2; m.position.y = 0.06; g.add(m); });
 
         const panel = ctx.hud.panel(`
-            <p class="g-label">Path planner</p>
-            <div class="g-seg" role="radiogroup" aria-label="Planning algorithm">
-                ${Object.entries(ALGORITHMS).map(([k, a]) => `<button type="button" role="radio" data-algo="${k}" aria-checked="${k === s.algo}">${a.label}</button>`).join('')}
+            <p class="g-label">Planning lab · 11 planners</p>
+            <div class="g-algos" role="radiogroup" aria-label="Planning algorithm">
+                ${['Grid search', 'Any-angle', 'Sampling'].map((fam) => `
+                <div class="g-algos__fam"><span>${fam}</span><div>
+                    ${PLANNER_KEYS.filter((k) => PLANNERS[k].family === fam).map((k) => `<button type="button" role="radio" data-algo="${k}" aria-checked="${k === s.algo}">${PLANNERS[k].label}</button>`).join('')}
+                </div></div>`).join('')}
             </div>
-            <p class="g-blurb" data-blurb>${ALGORITHMS[s.algo].blurb}</p>
-            <div class="g-buttons">
+            <p class="g-blurb" data-blurb>${PLANNERS[s.algo].blurb}</p>
+            <div class="g-buttons g-buttons--3">
                 <button class="g-btn g-btn--ink" type="button" data-plan>Plan <kbd>P</kbd></button>
-                <button class="g-btn g-toggle" type="button" data-auto aria-pressed="false">Autopilot <kbd>Space</kbd></button>
+                <button class="g-btn g-toggle" type="button" data-auto aria-pressed="false">Autopilot <kbd>␣</kbd></button>
+                <button class="g-btn" type="button" data-compare>Compare <kbd>C</kbd></button>
             </div>
             <div class="g-battery"><span>Battery</span><div class="g-meter"><span data-batt></span></div><b data-batt-v>100%</b></div>
             <dl class="g-stats">
@@ -85,10 +90,17 @@ export default {
                 <div><dt>Plan time</dt><dd data-ms>–</dd></div>
                 <div><dt>Spills</dt><dd data-spills>0</dd></div>
             </dl>`);
-        s.ui = Object.fromEntries(['blurb', 'plan', 'auto', 'batt', 'batt-v', 'exp', 'len', 'ms', 'spills'].map((k) => [k, panel.querySelector(`[data-${k}]`)]));
+        s.ui = Object.fromEntries(['blurb', 'plan', 'auto', 'compare', 'batt', 'batt-v', 'exp', 'len', 'ms', 'spills'].map((k) => [k, panel.querySelector(`[data-${k}]`)]));
         panel.querySelectorAll('[data-algo]').forEach((b) => b.addEventListener('click', () => { this.setAlgo(b.dataset.algo); this.plan(ctx); }));
         s.ui.plan.addEventListener('click', () => this.plan(ctx));
         s.ui.auto.addEventListener('click', () => this.setAuto(ctx, !s.auto));
+        s.ui.compare.addEventListener('click', () => this.compare(ctx));
+        // results card for "Compare all"
+        s.card = document.createElement('div');
+        s.card.className = 'g-card g-compare';
+        s.card.hidden = true;
+        document.getElementById('sim-ui').appendChild(s.card);
+        s.card.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) this.clearCompare(ctx); });
         this.newMission(ctx);
     },
 
@@ -96,7 +108,7 @@ export default {
         const s = this.s;
         s.algo = a;
         document.querySelectorAll('[data-algo]').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.algo === a)));
-        s.ui.blurb.textContent = ALGORITHMS[a].blurb;
+        s.ui.blurb.textContent = PLANNERS[a].blurb;
     },
 
     setAuto(ctx, on) {
@@ -141,19 +153,78 @@ export default {
         const s = this.s;
         s.route = []; s.idx = 0; s.reveal = null;
         disposeMesh(ctx.scene, s.routeM); s.routeM = null;
+        disposeMesh(ctx.scene, s.treeM); s.treeM = null;
         this.paintCostmap(ctx);
+    },
+
+    clearCompare(ctx) {
+        const s = this.s;
+        (s.cmpMeshes || []).forEach((m) => disposeMesh(ctx.scene, m));
+        s.cmpMeshes = [];
+        if (s.card) s.card.hidden = true;
+    },
+
+    /** Race every planner on the same start and goal; draw all routes; show a table. */
+    async compare(ctx) {
+        const s = this.s, map = ctx.map, g = ctx.deps.amrGroup, t = this.target();
+        if (!t || s.comparing) return;
+        s.comparing = true;
+        this.clearCompare(ctx);
+        this.clearRoute(ctx);
+        const start = map.toWorld(map.nearestFree(g.position.x, g.position.z));
+        s.card.hidden = false;
+        s.card.innerHTML = '<p class="g-label">Comparing 11 planners…</p>';
+        const rows = [];
+        const COL = { 'Grid search': 0x2563eb, 'Any-angle': 0x10b981, Sampling: 0xd946ef };
+        for (const k of PLANNER_KEYS) {
+            await new Promise((r) => setTimeout(r, 0));
+            if (this.s !== s) return;
+            const r = planAny(map, start, t, k);
+            rows.push({ k, ...r });
+            if (r.found) {
+                const m = routeMesh([start, ...r.pts], COL[PLANNERS[k].family], 0.1 + rows.length * 0.004, 0.06);
+                if (m) { m.material.transparent = true; m.material.opacity = 0.75; ctx.scene.add(m); s.cmpMeshes.push(m); }
+            }
+        }
+        const ok = rows.filter((r) => r.found);
+        const best = Math.min(...ok.map((r) => r.cost)), fastest = Math.min(...ok.map((r) => r.ms));
+        s.card.innerHTML = `
+            <div class="g-compare__head"><p class="g-label">Same start, same goal, 11 planners</p><button class="g-btn" type="button" data-close>Close</button></div>
+            <table class="g-compare__t">
+                <thead><tr><th>Planner</th><th>Path</th><th>vs best</th><th>Explored</th><th>Time</th></tr></thead>
+                <tbody>${rows.map((r) => `
+                    <tr data-fam="${PLANNERS[r.k].family}">
+                        <td><i></i>${PLANNERS[r.k].label}</td>
+                        <td>${r.found ? r.cost.toFixed(1) + ' m' : '—'}</td>
+                        <td class="${r.found && r.cost <= best + 0.05 ? 'is-best' : ''}">${r.found ? (r.cost <= best + 0.05 ? 'shortest' : '+' + ((r.cost / best - 1) * 100).toFixed(0) + '%') : 'failed'}</td>
+                        <td>${r.expanded.toLocaleString()} ${r.kind === 'tree' ? 'nodes' : 'cells'}</td>
+                        <td class="${r.ms <= fastest + 0.05 ? 'is-best' : ''}">${r.ms.toFixed(1)} ms</td>
+                    </tr>`).join('')}</tbody>
+            </table>
+            <p class="g-compare__note"><span class="k k--grid"></span>grid <span class="k k--any"></span>any-angle <span class="k k--samp"></span>sampling · Path = the planner’s raw output; sampling planners are random, so run it twice (the robot drives a shortcut-smoothed version).</p>`;
+        s.comparing = false;
     },
 
     plan(ctx) {
         const s = this.s, map = ctx.map, g = ctx.deps.amrGroup, t = this.target();
         if (!t) return;
-        const res = plan(map, map.nearestFree(g.position.x, g.position.z), map.nearestFree(t.x, t.z), s.algo);
+        this.clearCompare(ctx);
+        const start = map.toWorld(map.nearestFree(g.position.x, g.position.z));
+        const res = planAny(map, start, t, s.algo);
         this.clearRoute(ctx);
-        if (!res.found) { s.ui.len.textContent = 'no route'; ctx.hud.toast('No route found', 'bad'); return; }
-        const pts = smooth(map, res.path).map(map.toWorld);
+        if (!res.found) { s.ui.len.textContent = 'no route'; ctx.hud.toast(`${PLANNERS[s.algo].label} found no route`, 'bad'); return; }
+        const pts = res.pts.slice();
         pts[pts.length - 1] = { x: t.x, z: t.z };
-        s.reveal = { order: res.order, shown: 0, t: 0, pts };
-        s.ui.exp.textContent = res.expanded.toLocaleString();
+        s.reveal = { kind: res.kind, order: res.order || [], edges: res.edges || [], shown: 0, t: 0, pts };
+        if (res.kind === 'tree') {
+            const e = res.edges, pos = new Float32Array((e.length / 4) * 6);
+            for (let i = 0, j = 0; i < e.length; i += 4, j += 6) pos.set([e[i], 0.07, e[i + 1], e[i + 2], 0.07, e[i + 3]], j);
+            const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setDrawRange(0, 0);
+            s.treeM = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: s.algo === 'prm' ? 0x0ea5e9 : 0x7c3aed, transparent: true, opacity: 0.75, toneMapped: false }));
+            s.treeM.frustumCulled = false;
+            ctx.scene.add(s.treeM);
+        }
+        s.ui.exp.textContent = `${res.expanded.toLocaleString()}${res.kind === 'tree' ? ' n' : ''}`;
         s.ui.len.textContent = `${res.cost.toFixed(1)} m`;
         s.ui.ms.textContent = `${res.ms.toFixed(1)} ms`;
     },
@@ -162,6 +233,17 @@ export default {
         const s = this.s, R = s.reveal;
         if (!R) return;
         R.t += dt;
+        if (R.kind === 'tree') {
+            const n = R.edges.length / 4, upto = Math.min(n, Math.ceil((R.t / REVEAL) * n));
+            s.treeM.geometry.setDrawRange(0, upto * 2);
+            if (upto < n) return;
+            const g = ctx.deps.amrGroup;
+            s.route = R.pts; s.idx = 0;
+            s.routeM = routeMesh([{ x: g.position.x, z: g.position.z }, ...R.pts]);
+            if (s.routeM) ctx.scene.add(s.routeM);
+            s.reveal = null;
+            return;
+        }
         const upto = Math.min(R.order.length, Math.ceil((R.t / REVEAL) * R.order.length));
         for (let k = R.shown; k < upto; k++) this.cell(R.order[k], C.front);
         for (let k = Math.max(0, R.shown - 300); k < Math.max(0, upto - 300); k++) this.cell(R.order[k], C.seen);
@@ -297,9 +379,10 @@ export default {
     },
 
     key(ctx, e) {
-        const a = { 1: 'dijkstra', 2: 'astar', 3: 'greedy' }[e.key];
-        if (a) { this.setAlgo(a); this.plan(ctx); }
+        const n = '1234567890'.indexOf(e.key);
+        if (n >= 0 && PLANNER_KEYS[n]) { this.setAlgo(PLANNER_KEYS[n]); this.plan(ctx); }
         if (e.key === 'p' || e.key === 'P') this.plan(ctx);
+        if (e.key === 'c' || e.key === 'C') this.compare(ctx);
         if (e.key === ' ') { e.preventDefault(); this.setAuto(ctx, !this.s.auto); }
     },
 
@@ -319,6 +402,9 @@ export default {
         disposeMesh(ctx.scene, s.overlay);
         s.tex.dispose();
         disposeMesh(ctx.scene, s.routeM);
+        disposeMesh(ctx.scene, s.treeM);
+        this.clearCompare(ctx);
+        s.card?.remove();
         [s.pickM, s.dropM, ...s.chargers.map((c) => c.m)].forEach((m) => disposeMarker(ctx.scene, m));
         s.crate.parent?.remove(s.crate);
         s.spills.forEach((p) => { ctx.scene.remove(p.decal, p.cones); });

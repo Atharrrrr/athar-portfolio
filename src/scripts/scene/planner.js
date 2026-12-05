@@ -131,7 +131,7 @@ class Heap {
  * Grid search from start to goal cell.
  * Returns { found, path (cell indices), order (expansion order), expanded, cost, ms }.
  */
-export function plan(map, start, goal, algo = 'astar') {
+export function plan(map, start, goal, algo = 'astar', hWeight = 1) {
     const t0 = performance.now();
     const { cols, rows, blocked, res } = map;
     const n = cols * rows;
@@ -145,7 +145,7 @@ export function plan(map, start, goal, algo = 'astar') {
         return (dx + dy) + (SQRT2 - 2) * Math.min(dx, dy); // octile distance
     };
     const wG = algo === 'greedy' ? 0 : 1;
-    const wH = algo === 'dijkstra' ? 0 : 1;
+    const wH = algo === 'dijkstra' ? 0 : hWeight;
 
     const open = new Heap();
     g[start] = 0;
