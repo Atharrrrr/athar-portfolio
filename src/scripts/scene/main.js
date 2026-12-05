@@ -37,7 +37,7 @@ import { createVslam } from './vslam.js';
 import { loadEnvironments } from './assets.js';
 import { dressFactory, dressOutdoor } from './dressing.js';
 import { initSimulation } from './simulation.js';
-import { BG_LIGHT } from './scene-data.js';
+import { BG_LIGHT, DETECTIONS } from './scene-data.js';
 
 const journey = createJourney();
 
@@ -118,7 +118,7 @@ function initScene() {
     const lane = laneMesh(route);
     site.site.add(lane);
     const twin = createTwin(scene, vehicle.amrGroup, route.map);
-    const vslam = createVslam({ scene, renderer, amrGroup: vehicle.amrGroup, factoryMats: factory.factoryMats, pointCloud: factory.pointCloud, collisionBoxes: factory.collisionBoxes, view });
+    const vslam = createVslam({ scene, renderer, amrGroup: vehicle.amrGroup, factoryMats: factory.factoryMats, pointCloud: factory.pointCloud, collisionBoxes: factory.collisionBoxes, view, factoryGroup: factory.factoryGroup, movingWorkers: factory.movingWorkers, detections: DETECTIONS });
 
     // CC0 lighting and models arrive asynchronously; the scene works without them.
     const extras = { env: {}, factory: null, outdoor: null, site: null, ambient };
@@ -197,7 +197,7 @@ function initScene() {
         hwLidarSpin: hardware.hwLidarSpin,
         hwSpinWheels: hardware.hwSpinWheels,
         hwBlinkingLeds: hardware.hwBlinkingLeds,
-        route, lane, vslam, sim, journey, veil,
+        route, lane, vslam, sim, journey, veil, view,
         hudPos: stage.querySelector('[data-stage-pos]'),
     });
 

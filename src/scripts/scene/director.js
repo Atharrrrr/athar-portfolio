@@ -53,7 +53,7 @@ export function startDirector(deps) {
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const overlays = createStoryOverlays(scene, amrGroup, route);
-    const planViz = createPlanViz(scene, route, amrGroup);
+    const planViz = createPlanViz(scene, route, amrGroup, deps.view);
 
     // Route stops, as arc distances
     const STOPS = {
@@ -157,22 +157,24 @@ export function startDirector(deps) {
         outdoorGroup.visible = cur.outside > 0.01 || cur.sat > 0.01 || cur.plan > 0.01 || cur.twin > 0.01;
         if (outdoorGroup.visible) extras?.outdoor?.update(dt);
         const vx = pose.x, vz = pose.z - OUT_Z;
-        satGroup.visible = cur.sat > 0.01;
+        // the RTK link only locks once the robot is out under open sky
+        const sky = cur.sat * clamp((pose.z - 120) / 14, 0, 1);
+        satGroup.visible = sky > 0.01;
         signalLine.visible = satGroup.visible;
         if (satGroup.visible) {
             satGroup.position.set(vx + 12 * Math.sin(t * 0.3), 11 + 1.5 * Math.cos(t * 0.4), vz + 26);
             satGroup.rotation.y += 0.005;
             satGroup.rotation.z = Math.sin(t * 0.5) * 0.1;
-            satGroup.scale.setScalar(4.5 * Math.max(cur.sat, 0.001));
+            satGroup.scale.setScalar(4.5 * Math.max(sky, 0.001));
             sigPositions.set([vx, 1.4, vz, satGroup.position.x, satGroup.position.y, satGroup.position.z]);
             sigGeo.attributes.position.needsUpdate = true;
             signalLine.computeLineDistances();
-            signalLine.material.opacity = cur.sat * 0.8;
+            signalLine.material.opacity = sky * 0.8;
         }
         // the old costmap overlay is retired; planviz.js draws this chapter
         planningGroup.visible = false;
         planningLabelObjs.forEach((o) => { o.visible = false; });
-        planViz.update(t, dt, cur.plan);
+        planViz.update(t, dt, cur.plan, extras?.outdoor?.traffic);
 
         // digital twin
         if (lane) lane.visible = !!SCENES[key].drive || cur.twin > 0.5;
@@ -256,7 +258,7 @@ export function startDirector(deps) {
         veil.style.opacity = veilAlpha.toFixed(3);
 
         render();
-        vslam?.render(cur.graph);
+        vslam?.render(cur.graph, cur.sem);
 
         if (!announced) { announced = true; dispatchEvent(new Event('stage:ready')); }
         if (hudPos && ++frameNo % 8 === 0) {

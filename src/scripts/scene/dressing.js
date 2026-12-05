@@ -198,6 +198,7 @@ export async function dressOutdoor(outdoor) {
     });
 
     return {
+        traffic,
         update(dt) {
             for (const t of traffic) {
                 t.car.position.z -= t.speed * dt;
