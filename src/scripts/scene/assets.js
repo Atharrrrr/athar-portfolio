@@ -58,7 +58,7 @@ function shrinkTextures(root) {
 /** Load a glTF once; resolves to the parsed gltf (scene + animations). */
 export function loadModel(path) {
     if (!cache.has(path)) {
-        cache.set(path, new Promise((resolve, reject) => gltfLoader.load(BASE + path, (g) => { shrinkTextures(g.scene); resolve(g); }, undefined, reject)));
+        cache.set(path, new Promise((resolve, reject) => gltfLoader.load(BASE + path, (g) => { shrinkTextures(g.scene); g.scene.traverse((o) => { o.userData.src = path; }); resolve(g); }, undefined, reject)));
     }
     return cache.get(path);
 }
@@ -122,6 +122,21 @@ export function toneObject(obj) {
         o.material = Array.isArray(o.material) ? o.material.map(clayMaterial) : clayMaterial(o.material);
     });
     return obj;
+}
+
+// ── fading ───────────────────────────────────────────────────────────────────
+/**
+ * Set the opacity of a set of materials, and mark them transparent only while
+ * they're actually see-through. Transparent materials are drawn back to front
+ * with no early depth rejection, so leaving a whole hall "transparent" at
+ * opacity 1 costs a lot of overdraw for nothing.
+ */
+export function setOpacity(mats, v) {
+    const see = v < 0.999;
+    mats.forEach((m) => {
+        m.opacity = v;
+        if (m.transparent !== see) { m.transparent = see; m.needsUpdate = true; }
+    });
 }
 
 // ── PBR surfaces (Poly Haven, CC0) ────────────────────────────────────────────

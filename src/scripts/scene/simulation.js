@@ -13,6 +13,7 @@ import { buildCostmap } from './planner.js';
 import { stepVehicle, fmtTime, esc } from './game/kit.js';
 import { LEVELS } from './game/levels/index.js';
 import { track } from '../track.js';
+import { setOpacity } from './assets.js';
 
 export function initSimulation(deps) {
     const {
@@ -20,7 +21,7 @@ export function initSimulation(deps) {
         amrGroup, eyesGroup, animatedWheels, spinningSensors, animatedAntennas,
         factoryGroup, factoryMats, outdoorGroup, hardwareGroup, infinityGroup,
         pointCloud, detBoxMeshes, detLabelObjs, planningLabelObjs,
-        collisionBoxes, movingWorkers, bgColors, extras, aimLight,
+        collisionBoxes, movingWorkers, bgColors, extras, aimLight, render,
     } = deps;
 
     const $ = (s) => document.querySelector(s);
@@ -78,7 +79,7 @@ export function initSimulation(deps) {
         detLabelObjs.forEach((o) => { o.visible = false; });
         planningLabelObjs.forEach((o) => { o.visible = false; });
         amrGroup.visible = robotVisible;
-        factoryMats.forEach((m) => { m.opacity = ghost; });
+        setOpacity(factoryMats, ghost);
         movingWorkers.forEach((w) => { w.mesh.visible = workers && family === 'factory'; });
         // the journey's world: no roof, no fleet; the x-ray robot gets its own floor
         if (deps.roof) deps.roof.visible = false;
@@ -306,7 +307,7 @@ export function initSimulation(deps) {
         amrGroup.position.set(0, 0, 0);
         amrGroup.rotation.set(0, 0, 0);
         amrGroup.visible = true;
-        factoryMats.forEach((m) => { m.opacity = 1; });
+        setOpacity(factoryMats, 1);
     }
 
     document.querySelectorAll('[data-sim-start]').forEach((btn) => btn.addEventListener('click', () => {
@@ -365,8 +366,7 @@ export function initSimulation(deps) {
         camera.lookAt(controls.target);
         aimLight?.(controls.target.x, 0, controls.target.z);
 
-        renderer.render(scene, camera);
-        labelRenderer.render(scene, camera);
+        render(false);
     }
 
     return {

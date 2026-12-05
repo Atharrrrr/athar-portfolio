@@ -48,8 +48,11 @@ function mergeStatic(root, mats, kindOf = () => undefined) {
         if (!merged) return;
         meshes.forEach((m) => m.removeFromParent());
         const big = new THREE.Mesh(merged, mat);
-        big.castShadow = big.receiveShadow = true;
+        big.receiveShadow = true;
+        // stock on the shelves sits in the shelving's own shadow: skip it in the shadow pass
+        big.castShadow = !/cardboard|box|crate/i.test(mat.name);
         big.userData.kind = kindOf(mat);
+        big.userData.src = 'merged:' + (meshes[0].userData.src || '?');
         root.add(big);
     });
 }
@@ -68,8 +71,8 @@ export async function photorealFactory(factory) {
     ['map', 'normalMap', 'roughnessMap', 'color', 'metalness', 'roughness'].forEach((k) => { wallMat[k] = wall[k]; });
     wallMat.needsUpdate = true;
 
-    const [shelf, box, barrel, cart, lamp, crane, sign] = await Promise.all(
-        ['steel_frame_shelves_01', 'cardboard_box_01', 'Barrel_01', 'tool_cart', 'mounted_fluorescent_lights', 'overhead_crane', 'WetFloorSign_01'].map((n) => loadModel(PH(n))),
+    const [shelf, box, barrel, cart, crane, sign] = await Promise.all(
+        ['steel_frame_shelves_01', 'cardboard_box_01', 'Barrel_01', 'tool_cart', 'overhead_crane', 'WetFloorSign_01'].map((n) => loadModel(PH(n))),
     );
     const put = (gltf, parent, b, opts) => { const m = instance(gltf); fitInto(m, b, opts); parent.add(m); fadeIn(m, factoryMats); return m; };
 
@@ -94,13 +97,13 @@ export async function photorealFactory(factory) {
                 const inv = new THREE.Matrix4().copy(g.matrixWorld).invert();
                 ub.applyMatrix4(inv);
                 const uh = ub.max.y - ub.min.y;
-                // stock three of the four shelves with boxes and crates
-                SHELF_LEVELS.slice(0, 3 + (rnd() > 0.5 ? 1 : 0)).forEach((f) => {
+                // stock the lower two or three shelves (the top one is above the camera's eye line)
+                SHELF_LEVELS.slice(0, 2 + (rnd() > 0.4 ? 1 : 0)).forEach((f) => {
                     const y = ub.min.y + uh * f + 0.03;
                     const along = ub.max[long] - ub.min[long];
                     let t = 0.06;
                     while (t < 0.9) {
-                        if (rnd() < 0.22) { t += 0.18; continue; }
+                        if (rnd() < 0.3) { t += 0.18; continue; }
                         const src = box;
                         const w = src === box ? 0.42 : 0.5;
                         const depth = (long === 'x' ? ub.max.z - ub.min.z : ub.max.x - ub.min.x) * 0.7;
@@ -139,14 +142,21 @@ export async function photorealFactory(factory) {
     });
 
     // ── fluorescent fittings in rows under the roof ───────────────────────────
-    const glowMats = new Set();
-    for (let z = -75; z <= 90; z += 7.5) for (const x of [-20, -12, -4, 4, 12, 20]) {
-        const l = put(lamp, factoryGroup, new THREE.Box3(new THREE.Vector3(x - 1.3, 12.6, z - 0.6), new THREE.Vector3(x + 1.3, 12.8, z + 0.6)), { uniform: true, by: 'footprint' });
-        l.rotation.x = Math.PI; l.position.y += 0.15;
-        l.traverse((o) => { if (o.isMesh && /glass/i.test(o.material.name)) glowMats.add(o.material); });
-        l.traverse((o) => { if (o.isMesh) o.castShadow = false; });
-    }
-    glowMats.forEach((m) => { m.emissive = new THREE.Color(0xfffaf0); m.emissiveIntensity = 2.2; });
+    // 138 fittings, 12 m up: two instanced meshes (a housing and a glowing
+    // diffuser) instead of a scanned model each, ~3k triangles in 2 draw calls
+    const spots = [];
+    for (let z = -75; z <= 90; z += 7.5) for (const x of [-20, -12, -4, 4, 12, 20]) spots.push([x, z]);
+    // a slim batten with two glowing tubes under it (merged, then instanced)
+    const rail = new THREE.BoxGeometry(2.5, 0.05, 0.16);
+    const tubes = mergeGeometries([-0.055, 0.055].map((dz) => new THREE.CylinderGeometry(0.03, 0.03, 2.4, 8).rotateZ(Math.PI / 2).translate(0, -0.05, dz).toNonIndexed()));
+    const housing = new THREE.InstancedMesh(rail, new THREE.MeshStandardMaterial({ color: 0xdfe2e5, metalness: 0.3, roughness: 0.5, transparent: true }), spots.length);
+    const tube = new THREE.InstancedMesh(tubes, new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfffaf0, emissiveIntensity: 2.2, transparent: true }), spots.length);
+    const mtx = new THREE.Matrix4();
+    spots.forEach(([x, z], i) => {
+        housing.setMatrixAt(i, mtx.makeTranslation(x, 12.8, z));
+        tube.setMatrixAt(i, mtx.makeTranslation(x, 12.8, z));
+    });
+    [housing, tube].forEach((m) => { m.castShadow = m.receiveShadow = false; factoryMats.add(m.material); factoryGroup.add(m); });
 
     // ── an overhead crane spanning the centre bay, over the assembly stand ────
     const cr = put(crane, factoryGroup, new THREE.Box3(new THREE.Vector3(-8.6, 10.4, -31), new THREE.Vector3(8.6, 13.4, -24)), { uniform: true, by: 'footprint' });

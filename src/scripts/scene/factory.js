@@ -428,12 +428,9 @@ export function buildFactory(scene) {
         beam.position.set(0, 13.5, z); factoryGroup.add(beam);
         const lp = new THREE.Mesh(lightPlaneGeo, lightPlaneMat);
         lp.rotation.x = Math.PI/2; lp.position.set(0, 13.24, z); factoryGroup.add(lp);
-        const pt = new THREE.PointLight(0xffffff, 60, 40);
-        pt.position.set(0, 13, z);
-        if (Math.abs(z) <= 20) { pt.castShadow = true; pt.shadow.mapSize.set(1024, 1024); pt.shadow.bias = -0.002; }
-        factoryGroup.add(pt);
-        const ptL = new THREE.PointLight(0xffffff, 40, 40); ptL.position.set(-16, 13, z); factoryGroup.add(ptL);
-        const ptR = new THREE.PointLight(0xffffff, 40, 40); ptR.position.set( 16, 13, z); factoryGroup.add(ptR);
+        // No point lights: the hall is lit by its HDRI (image-based light) plus
+        // the sun. 36 point lights (3 with 6-face cube shadows) used to cost
+        // ~19 extra shadow passes and a 36-light loop in every pixel.
     }
 
     scene.add(factoryGroup);

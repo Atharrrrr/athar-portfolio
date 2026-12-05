@@ -119,7 +119,10 @@ export function createVslam({ scene, renderer, amrGroup, factoryMats, pointCloud
         amrGroup.visible = false;
 
         const workersVis = movingWorkers.map((w) => w.mesh.visible);
-        if (mode === 'seg') movingWorkers.forEach((w) => { w.mesh.visible = true; });
+        if (mode === 'seg') movingWorkers.forEach((w) => { if (!w.mesh.visible) { w.mesh.visible = true; w.mesh.updateMatrixWorld(true); } });
+        // reuse the main frame's shadow map instead of rendering it again
+        const shadowAuto = renderer.shadowMap.autoUpdate;
+        renderer.shadowMap.autoUpdate = false;
         renderer.setScissorTest(true);
         renderer.setScissor(R.x, R.y, R.w, R.h);
         renderer.setViewport(R.x, R.y, R.w, R.h);
@@ -140,6 +143,7 @@ export function createVslam({ scene, renderer, amrGroup, factoryMats, pointCloud
             scene.background.copy(bg); scene.fog.density = fd;
         }
         renderer.setScissorTest(false);
+        renderer.shadowMap.autoUpdate = shadowAuto;
         movingWorkers.forEach((w, i) => { w.mesh.visible = workersVis[i]; });
         const full = renderer.domElement.getBoundingClientRect();
         renderer.setViewport(0, 0, full.width, full.height);

@@ -142,33 +142,46 @@ function initScene() {
     composer.addPass(new OutputPass());
     const q = new URLSearchParams(location.search);
     let aoOn = q.get('ao') === '1' || (!isTouch && !TIER.lite && innerWidth > 900 && q.get('ao') !== '0');
-    let frames = 0, slow = 0;
-    // frame-rate guard: if frames keep arriving slower than ~30 fps, render at
-    // a lower resolution (down to 1x) rather than stutter
-    let lastFrame = 0, avgGap = 16, sinceDrop = 0;
+    // Frame-rate guard. GPU work is asynchronous, so timing render() on the
+    // CPU misses a GPU that can't keep up; the gap between frames doesn't.
+    // While frames keep arriving slower than the target, shed cost in steps:
+    // first ambient occlusion, then resolution, 0.25x at a time down to 1x.
+    const target = TIER.lite ? 34 : 21; // ms: ~30 fps on lite, ~48 fps elsewhere
+    const pinned = q.has('ao') || q.has('dpr');
+    if (q.has('dpr')) { dpr = Math.max(0.5, Math.min(3, +q.get('dpr') || 1)); renderer.setPixelRatio(dpr); }
+    let lastFrame = 0, avgGap = 16, sinceDrop = -60;
     function guard(now) {
         const gap = now - lastFrame;
         lastFrame = now;
         if (gap > 250 || document.hidden) return; // paused, scrolled away or backgrounded
         avgGap += (gap - avgGap) * 0.05;
-        if (++sinceDrop < 90) return;
-        if (avgGap > 34 && dpr > TIER.dprMin) {
+        if (pinned || ++sinceDrop < 90 || avgGap <= target) return;
+        if (aoOn) aoOn = false;
+        else if (dpr > TIER.dprMin) {
             dpr = Math.max(TIER.dprMin, +(dpr - 0.25).toFixed(2));
             renderer.setPixelRatio(dpr);
             composer.setPixelRatio?.(dpr);
-            sinceDrop = 0; avgGap = 24;
-        }
+        } else return;
+        sinceDrop = 0; avgGap = target;
     }
-    function render() {
-        const t0 = performance.now();
-        guard(t0);
-        if (aoOn) composer.render(); else renderer.render(scene, camera);
+    // World matrices: three.js would refresh all ~5,600 objects on every
+    // render() call (and the camera inset renders up to three times a frame),
+    // hidden ones included. Refresh only what's visible, once per frame.
+    scene.matrixWorldAutoUpdate = false;
+    function updateVisible(o) {
+        if (!o.visible) return;
+        if (o.matrixAutoUpdate) o.updateMatrix();
+        if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); else o.matrixWorld.copy(o.matrix);
+        o.matrixWorldNeedsUpdate = false;
+        const c = o.children;
+        for (let i = 0; i < c.length; i++) updateVisible(c[i]);
+    }
+    /** Draw a frame. Games pass allowAO = false. */
+    function render(allowAO = true) {
+        guard(performance.now());
+        updateVisible(scene);
+        if (aoOn && allowAO) composer.render(); else renderer.render(scene, camera);
         labelRenderer.render(scene, camera);
-        // drop AO if it costs too much (keeps older GPUs smooth)
-        if (aoOn && q.get('ao') !== '1' && ++frames > 30) {
-            slow = performance.now() - t0 > 22 ? slow + 1 : Math.max(0, slow - 1);
-            if (slow > 20) aoOn = false;
-        }
     }
 
     const common = {
@@ -223,7 +236,7 @@ function initScene() {
         hudPos: stage.querySelector('[data-stage-pos]'),
     });
 
-    if (import.meta.env.DEV || q.has('debug')) window.__stage = { camera, controls, scene, SCENES, route };
+    if (import.meta.env.DEV || q.has('debug')) window.__stage = { camera, controls, scene, SCENES, route, renderer, composer, get ao() { return aoOn; } };
 
     new ResizeObserver(() => {
         ({ w, h } = size());

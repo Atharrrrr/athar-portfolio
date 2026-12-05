@@ -18,6 +18,7 @@ import { BG_LIGHT, BG_DARK } from './scene-data.js';
 import { createStoryOverlays } from './overlays.js';
 import { STAND, OUT_Z } from './route.js';
 import { createPlanViz } from './planviz.js';
+import { setOpacity } from './assets.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -139,7 +140,7 @@ export function startDirector(deps) {
         // hall + LiDAR + semantics
         factoryGroup.visible = true;
         siteGroup.visible = cur.lidar < 0.3;
-        factoryMats.forEach((m) => { m.opacity = Math.min(1 - cur.lidar + cur.sem * 0.15, 1); });
+        setOpacity(factoryMats, Math.min(1 - cur.lidar + cur.sem * 0.15, 1));
         pointCloud.visible = cur.lidar > 0.01;
         ptMat.uniforms.uOpacity.value = cur.lidar;
         ptMat.uniforms.uSemBlend.value = cur.sem;
