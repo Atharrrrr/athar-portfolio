@@ -15,7 +15,7 @@ export const site = {
      * Left empty, no analytics script is loaded at all.
      */
     analytics: {
-        umamiId: '',
+        umamiId: 'f84e54b1-94b9-4784-af9d-3212ae2f23aa',
         script: 'https://cloud.umami.is/script.js',
         /** Only count visits on the live site, not local dev or previews. */
         domains: 'atharrrrr.github.io',
