@@ -92,20 +92,6 @@ export async function dressFactory(factory) {
         } else if (kind === 'console') {
             model = prep(machine);
             fitInto(model, box);
-        } else if (kind === 'pallet') {
-            // keep the pallet, put a neat stack of boxes on it
-            const stack = new THREE.Group();
-            const top = box.max.y;
-            [[-0.35, -0.35, boxL], [0.35, -0.35, boxL], [-0.35, 0.35, boxS], [0.35, 0.35, boxL]].forEach(([x, z, src], i) => {
-                const b = prep(src, 0.35);
-                const s = src === boxL ? 0.62 : 0.5;
-                fitInto(b, new THREE.Box3(new THREE.Vector3(x - s / 2, top, z - s / 2), new THREE.Vector3(x + s / 2, top + s, z + s / 2)), { uniform: true, by: 'footprint' });
-                stack.add(b);
-            });
-            stack.userData.dressed = true;
-            g.add(stack);
-            addToFade(stack, factoryMats);
-            return;
         } else if (kind === 'fence') {
             // a cone and a warning post at one end of each fence run
             const c = prep(cone, 0.3);

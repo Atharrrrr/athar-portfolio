@@ -36,6 +36,7 @@ import { createTwin } from './twin.js';
 import { createVslam } from './vslam.js';
 import { loadEnvironments } from './assets.js';
 import { dressFactory, dressOutdoor } from './dressing.js';
+import { photorealFactory, photorealSite, photorealOutdoor } from './photoreal.js';
 import { initSimulation } from './simulation.js';
 import { BG_LIGHT, DETECTIONS } from './scene-data.js';
 
@@ -125,6 +126,9 @@ function initScene() {
     loadEnvironments(renderer).then((env) => { extras.env = env; ambient.intensity = 0.25; });
     dressFactory(factory).then((d) => { extras.factory = d; }).catch((e) => console.warn('factory dressing failed', e));
     dressOutdoor(outdoor).then((d) => { extras.outdoor = d; }).catch((e) => console.warn('outdoor dressing failed', e));
+    photorealFactory(factory).catch((e) => console.warn('photoreal factory failed', e));
+    photorealSite(site).catch((e) => console.warn('photoreal site failed', e));
+    photorealOutdoor(outdoor).catch((e) => console.warn('photoreal outdoor failed', e));
     dressSite(site.site, site.bay).then((d) => { extras.site = d; }).catch((e) => console.warn('site dressing failed', e));
 
     // ── rendering: ambient occlusion where the device can afford it ──────────

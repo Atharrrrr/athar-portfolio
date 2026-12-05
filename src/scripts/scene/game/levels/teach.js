@@ -7,6 +7,7 @@
  */
 
 import * as THREE from 'three';
+import { pbrMaterial } from '../../assets.js';
 
 const R = 8, L = 10, HALF = 2.6;            // stadium track: radius, half straight length, half width
 const RAYS = 9, FOV = Math.PI * 0.9, RANGE = 9;
@@ -103,7 +104,7 @@ export default {
         ctx.scene.add(root);
 
         // ground and track
-        const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0xe7e4dd, roughness: 0.95 }));
+        const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), pbrMaterial('yard', [24, 24]));
         ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; root.add(ground);
         const ring = (rad, y, color, w) => {
             const pts = [];
@@ -119,10 +120,10 @@ export default {
         };
         // asphalt band
         const outer = ring(R + HALF, 0.01), inner = ring(R - HALF, 0.01);
-        const pos = [], idx = [];
-        outer.forEach((p, i) => { pos.push(p.x, p.y, p.z, inner[i].x, inner[i].y, inner[i].z); if (i < outer.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } });
-        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setIndex(idx); bg.computeVertexNormals();
-        const band = new THREE.Mesh(bg, new THREE.MeshStandardMaterial({ color: 0x3a3d43, roughness: 0.9, side: THREE.DoubleSide }));
+        const pos = [], idx = [], uvs = [];
+        outer.forEach((p, i) => { pos.push(p.x, p.y, p.z, inner[i].x, inner[i].y, inner[i].z); uvs.push(0, i * 0.02, 1, i * 0.02); if (i < outer.length - 1) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } });
+        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); bg.setIndex(idx); bg.computeVertexNormals();
+        const band = new THREE.Mesh(bg, pbrMaterial('road', [1, 40], { side: THREE.DoubleSide }));
         band.receiveShadow = true; root.add(band);
         // kerbs
         const kerbGeo = new THREE.BoxGeometry(0.5, 0.35, 0.9);

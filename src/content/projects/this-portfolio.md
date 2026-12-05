@@ -30,4 +30,6 @@ An eight-level campaign that follows the robot up its stack. Each level is a sma
 
 ## Assets
 
-The environments use CC0 models from Kenney (factory, characters, vehicles, and the road, industrial and commercial city kits) and CC0 HDRI lighting via @pmndrs/assets, originally from Poly Haven, toned down to match the site's palette. Credits are in `public/models/CREDITS.md`.
+The world mixes two kinds of free, CC0 assets on purpose. The hall, yard and street are photoreal, from Poly Haven: polished concrete, corrugated walls and asphalt; steel shelving stocked with boxes, tool carts, fluorescent fittings, an overhead crane, a roller-shutter door, street lamps and hydrants; lit by real HDR environments. People, vehicles and neighbouring buildings come from Kenney's kits but are rendered as matte clay, like an architect's model. The robot and every data overlay keep their colour.
+
+To stay fast, the scanned meshes are decimated with meshoptimizer (a 17k-triangle box becomes 400), textures are capped at 512–1024 px, and static props are merged in 30 m chunks so the renderer can still skip what's off screen. Credits are in `public/models/CREDITS.md`.

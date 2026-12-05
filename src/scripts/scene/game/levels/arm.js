@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { pbrMaterial } from '../../assets.js';
 
 const L1 = 2.0, L2 = 1.8, H0 = 1.0, G = 0.55;   // link lengths, shoulder height, gripper length
 const BELT_Z = 2.4, BELT_Y = 0.78, BOX = 0.46;
@@ -50,7 +51,7 @@ export default {
         ctx.scene.add(root);
 
         const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.6, metalness: 0.15, ...o });
-        const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), mat(0xeceae4, { roughness: 0.9 }));
+        const floor = new THREE.Mesh(new THREE.CircleGeometry(18, 64), pbrMaterial('floor', [6, 6], { roughness: 0.9 }));
         floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; root.add(floor);
 
         // reach envelope on the floor

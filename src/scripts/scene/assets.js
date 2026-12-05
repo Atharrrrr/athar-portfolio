@@ -13,9 +13,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
-const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/models/`;
+const ROOT = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
+const BASE = `${ROOT}models/`;
 const gltfLoader = new GLTFLoader();
 const cache = new Map();
 
@@ -61,13 +63,49 @@ export function tone(material, amount = 0.5, lift = 0.08) {
     return material;
 }
 
-export function toneObject(obj, amount, lift) {
+/**
+ * "Clay" treatment for every stylised (Kenney) model: its texture is dropped
+ * and it becomes a matte, warm off-white, like an architect's massing model.
+ * That way people, cars and buildings sit naturally next to the photoreal
+ * hall instead of looking like cartoons. Clay materials are cached per source
+ * material, so clones share them.
+ */
+const CLAY = 0xeeebe4;
+const clayCache = new Map();
+export function clayMaterial(src) {
+    const key = src?.uuid ?? 'default';
+    if (!clayCache.has(key)) {
+        // keep a hint of the original tone so glass and tyres still read
+        let c = new THREE.Color(CLAY);
+        if (src?.color && !src.map) { const l = src.color.r * 0.3 + src.color.g * 0.59 + src.color.b * 0.11; c = c.multiplyScalar(0.72 + 0.28 * Math.min(1, l * 1.6)); }
+        clayCache.set(key, new THREE.MeshStandardMaterial({ color: c, roughness: 0.82, metalness: 0 }));
+    }
+    return clayCache.get(key);
+}
+export function toneObject(obj) {
     obj.traverse((o) => {
         if (!o.isMesh) return;
-        const mats = Array.isArray(o.material) ? o.material : [o.material];
-        mats.forEach((m) => tone(m, amount, lift));
+        o.material = Array.isArray(o.material) ? o.material.map(clayMaterial) : clayMaterial(o.material);
     });
     return obj;
+}
+
+// ── PBR surfaces (Poly Haven, CC0) ────────────────────────────────────────────
+const texLoader = new THREE.TextureLoader();
+/**
+ * A tiling PBR material from public/textures/<key>_{diff,nor,rough}.jpg.
+ * repeat is in texture tiles across the mesh's UV range.
+ */
+export function pbrMaterial(key, repeat = [1, 1], extra = {}) {
+    const load = (suffix, srgb) => {
+        const t = texLoader.load(`${ROOT}textures/${key}_${suffix}.jpg`);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repeat[0], repeat[1]);
+        t.anisotropy = 8;
+        if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+    };
+    return new THREE.MeshStandardMaterial({ map: load('diff', true), normalMap: load('nor'), roughnessMap: load('rough'), roughness: 1, metalness: 0, ...extra });
 }
 
 // ── fitting ───────────────────────────────────────────────────────────────────
@@ -133,20 +171,21 @@ export function localBox(group) {
  */
 export async function loadEnvironments(renderer) {
     const pmrem = new THREE.PMREMGenerator(renderer);
+    const hdr = new HDRLoader();
     const exr = new EXRLoader();
+    // Poly Haven (CC0): an empty warehouse for the hall, a factory yard outside
     const sources = {
-        warehouse: () => import('@pmndrs/assets/hdri/warehouse.exr'),
-        city: () => import('@pmndrs/assets/hdri/city.exr'),
-        studio: () => import('@pmndrs/assets/hdri/studio.exr'),
+        warehouse: async () => hdr.loadAsync((await import('../../assets/hdri/hall.hdr.js')).default),
+        city: async () => hdr.loadAsync((await import('../../assets/hdri/yard.hdr.js')).default),
+        studio: async () => exr.loadAsync((await import('@pmndrs/assets/hdri/studio.exr')).default),
     };
     const out = {};
     await Promise.all(Object.entries(sources).map(async ([name, load]) => {
         try {
-            const mod = await load();
-            const tex = await exr.loadAsync(mod.default);
+            const tex = await load();
             tex.mapping = THREE.EquirectangularReflectionMapping;
             out[name] = pmrem.fromEquirectangular(tex).texture;
-            tex.dispose();
+            if (name === 'city') out.sky = tex; else tex.dispose();
         } catch (e) {
             console.warn('environment failed to load:', name, e);
         }

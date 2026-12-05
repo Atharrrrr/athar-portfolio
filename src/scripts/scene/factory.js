@@ -567,6 +567,8 @@ export function buildFactory(scene) {
         ptMat,
         collisionBoxes,
         roof,
+        floor,
+        wallMat,
         detBoxMeshes,
         detBoxMats,
         detLabelDivs,

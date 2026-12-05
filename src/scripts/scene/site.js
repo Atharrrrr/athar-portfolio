@@ -103,7 +103,7 @@ export function buildSite(scene) {
         }
     }
 
-    return { site, bay, ground };
+    return { site, bay, ground, apron, shutter };
 }
 
 /** CC0 Kenney dressing for the site. Resolves to { update(dt, t) }. */

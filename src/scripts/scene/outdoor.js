@@ -116,12 +116,12 @@ export function buildOutdoor(scene) {
     // (buildings come from the CC0 Kenney kits in site.js)
 
     for (let z = -50; z <= 70; z += 16) {
-        outdoorGroup.add(makeLamp(-10, z));
-        outdoorGroup.add(makeLamp( 10, z + 8));
+        outdoorGroup.add(Object.assign(makeLamp(-10, z), { name: 'lamp' }));
+        outdoorGroup.add(Object.assign(makeLamp( 10, z + 8), { name: 'lamp' }));
     }
     for (let z = -40; z <= 60; z += 14) {
-        outdoorGroup.add(makeTree(-13, z));
-        outdoorGroup.add(makeTree( 13, z + 7));
+        outdoorGroup.add(Object.assign(makeTree(-13, z), { name: 'tree' }));
+        outdoorGroup.add(Object.assign(makeTree( 13, z + 7), { name: 'tree' }));
     }
 
     // GPS satellite — orbits above the vehicle and draws a dashed signal line
@@ -253,6 +253,7 @@ export function buildOutdoor(scene) {
     planningGroup.visible = false;
 
     return {
+        roadGround,
         outdoorGroup,
         satGroup,
         sigPositions,
