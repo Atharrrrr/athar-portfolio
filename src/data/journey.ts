@@ -106,7 +106,7 @@ export const chapters: Chapter[] = [
         title: 'From *a path* to a plan.',
         body: [
             'Global and local planning, kinematics, costmaps and replanning, with real-world rules built in: speed limits, keep-out zones, mandatory stops. Above it, the state machines and operator tools that decide what the robot does when things don’t go to plan.',
-            'You can try it yourself: run a shift below and race Dijkstra, A* and Greedy search.',
+            'You can try it yourself: the campaign below has you plan with Dijkstra, A* and greedy search while the site changes around you.',
         ],
         scene: 'planning',
         sceneLabel: 'Planning · site rules',
