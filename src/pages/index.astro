@@ -138,22 +138,17 @@ const work = (await getCollection('projects'))
 
         <!-- ── CONTACT ──────────────────────────────────────────────────────── -->
         <section class="section contact" id="contact">
-            <div class="shell contact__grid">
-                <div class="contact__main">
-                    <p class="section-head__kicker">Contact</p>
-                    <h2 class="contact__title">Let’s build something that works <em>outside the lab.</em></h2>
-                    <a class="contact__email" href={`mailto:${site.email}`}>{site.email}<Icon name="arrow-up-right" /></a>
-                    <ul class="contact__links">
-                        <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
-                        <li><a href={site.github} target="_blank" rel="noopener">GitHub</a></li>
-                        <li><a href={site.phoneHref}>{site.phone}</a></li>
-                        <li><span>{site.location}</span></li>
-                    </ul>
-                </div>
-                <figure class="contact__photo">
-                    <img src={url('/athar.jpeg')} alt={`${site.name}, smiling, arms crossed, by the sea`} width="670" height="883" loading="lazy" decoding="async" />
-                    <figcaption><span>{site.name}</span><span>{site.role}</span></figcaption>
-                </figure>
+            <div class="shell">
+                <img class="contact__avatar" src={url('/athar.jpeg')} alt={site.name} width="160" height="160" loading="lazy" decoding="async" />
+                <p class="section-head__kicker">Contact</p>
+                <h2 class="contact__title">Let’s build something that works <em>outside the lab.</em></h2>
+                <a class="contact__email" href={`mailto:${site.email}`}>{site.email}<Icon name="arrow-up-right" /></a>
+                <ul class="contact__links">
+                    <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+                    <li><a href={site.github} target="_blank" rel="noopener">GitHub</a></li>
+                    <li><a href={site.phoneHref}>{site.phone}</a></li>
+                    <li><span>{site.location}</span></li>
+                </ul>
             </div>
         </section>
     </main>
