@@ -15,8 +15,8 @@ export const OUT_Z = 255;                   // street group offset (road starts 
 // Scenic stops inside the hall: weave from the centre aisle into the side aisle
 const HALL_WAYPOINTS = [STAND, { x: 0, z: -6 }, { x: 11.6, z: 16 }, { x: 11.6, z: 60 }, { x: 12, z: 104 }];
 const OUTSIDE = [
-    { x: 12, z: 110 }, { x: 12, z: 117 }, { x: 9.5, z: 124 }, { x: 4, z: 131 }, { x: 0.5, z: 140 },
-    { x: 0, z: 150 }, { x: 0, z: 240 }, { x: 0, z: 330 },
+    { x: 12, z: 110 }, { x: 12, z: 117 }, { x: 10, z: 124 }, { x: 7, z: 131 }, { x: 4.6, z: 140 },
+    { x: 4, z: 150 }, { x: 4, z: 240 }, { x: 4, z: 330 },
 ];
 
 export function buildRoute(collisionBoxes) {

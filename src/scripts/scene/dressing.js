@@ -166,7 +166,7 @@ export async function dressFactory(factory) {
 /** Dress the street: parked and passing vehicles, signals, works zone. */
 export async function dressOutdoor(outdoor) {
     const { outdoorGroup } = outdoor;
-    const [van, sedan, suv, truck, light, signal, barrier, cone] = await Promise.all([
+    const [van, sedan, suv, truck, light, signal] = await Promise.all([
         'cars/delivery.glb', 'cars/sedan.glb', 'cars/suv.glb', 'cars/truck-flat.glb',
         'city/light-curved.glb', 'city/traffic-light.glb', 'city/construction-barrier.glb', 'city/construction-cone.glb',
     ].map(loadModel));
@@ -180,7 +180,7 @@ export async function dressOutdoor(outdoor) {
 
     // Parked along the kerb
     place(van, 8.5, -6, 5.2);
-    place(sedan, 8.5, 14, 4.4);
+    place(sedan, 8.5, 34, 4.4);
     place(truck, -8.5, 48, 6.5, Math.PI);
     place(suv, 8.5, 62, 4.6);
 
@@ -190,20 +190,12 @@ export async function dressOutdoor(outdoor) {
         return { car, speed: 6 + i * 1.3 };
     });
 
-    // Signals and a works zone near the planning section
-    [[-10.5, 4], [10.5, 36]].forEach(([x, z], i) => {
-        const s = prep(signal, 0.35);
-        fitInto(s, new THREE.Box3(new THREE.Vector3(x - 0.4, 0, z - 0.4), new THREE.Vector3(x + 0.4, 4.2, z + 0.4)), { uniform: true, turn: i ? Math.PI : 0 });
-        outdoorGroup.add(s);
+    // Signals either side of the crossing (the planning chapter's own props live in planviz.js)
+    [[-10.5, 14], [10.5, 26]].forEach(([x, z], i) => {
+        const sg = prep(signal, 0.35);
+        fitInto(sg, new THREE.Box3(new THREE.Vector3(x - 0.4, 0, z - 0.4), new THREE.Vector3(x + 0.4, 4.2, z + 0.4)), { uniform: true, turn: i ? Math.PI : 0 });
+        outdoorGroup.add(sg);
     });
-    [[-3.2, 24], [-3.2, 27], [3.2, 30]].forEach(([x, z]) => {
-        const c = prep(cone, 0.25);
-        fitInto(c, new THREE.Box3(new THREE.Vector3(x - 0.25, 0, z - 0.25), new THREE.Vector3(x + 0.25, 0.75, z + 0.25)), { uniform: true });
-        outdoorGroup.add(c);
-    });
-    const bar = prep(barrier, 0.25);
-    fitInto(bar, new THREE.Box3(new THREE.Vector3(-5, 0, 28.5), new THREE.Vector3(-2.6, 1.1, 29.2)), { uniform: true, by: 'footprint' });
-    outdoorGroup.add(bar);
 
     return {
         update(dt) {

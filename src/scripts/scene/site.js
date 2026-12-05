@@ -91,6 +91,18 @@ export function buildSite(scene) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(5.0, 6.2, 64), new THREE.MeshStandardMaterial({ map: hatch, transparent: true, roughness: 0.7 }));
     ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; ring.receiveShadow = true; bay.add(ring);
 
+    // Main-aisle safety lanes, symmetric about the hall's centre line, broken by the bay
+    const laneMat = new THREE.MeshStandardMaterial({ color: 0xf2b705, roughness: 0.6 });
+    const laneGeo = new THREE.PlaneGeometry(0.16, 1.6);
+    for (const x of [-5, 5]) for (const [z0, z1] of [[-88, -31.5], [-16.5, 108]]) {
+        for (let z = z0; z < z1; z += 3.2) {
+            const d = new THREE.Mesh(laneGeo, laneMat);
+            d.rotation.x = -Math.PI / 2; d.position.set(x, 0.011, z + 0.8);
+            d.receiveShadow = true;
+            site.add(d);
+        }
+    }
+
     return { site, bay, ground };
 }
 
@@ -138,8 +150,8 @@ export async function dressSite(site, bay) {
     [[-60, 380], [62, 370], [0, 460]].forEach(([x, z]) => put('low-detail-building-wide-a', x, z, 30, 20));
 
     // Assembly bay: two robot arms and a control station around the test stand
-    const arms = [put('robot-arm-a', -6.4, 1.5, 2.2, 2.2, { h: 2.8, by: 'height', parent: bay, amount: 0.3 }), put('robot-arm-b', 6.4, -1.5, 2.2, 2.2, { h: 2.8, by: 'height', parent: bay, amount: 0.3, turn: Math.PI })];
-    put('screen-panel-wide', 0, -6.4, 3, 1.4, { h: 2, by: 'footprint', parent: bay, amount: 0.3 });
+    const arms = [put('robot-arm-a', -6.4, 0, 2.2, 2.2, { h: 2.8, by: 'height', parent: bay, amount: 0.3, turn: Math.PI / 2 }), put('robot-arm-a', 6.4, 0, 2.2, 2.2, { h: 2.8, by: 'height', parent: bay, amount: 0.3, turn: -Math.PI / 2 })];
+    put('screen-panel-wide', 0, -7.2, 3, 1.4, { h: 2, by: 'footprint', parent: bay, amount: 0.3 });
     const base = arms.map((a) => a.rotation.y);
 
     return {

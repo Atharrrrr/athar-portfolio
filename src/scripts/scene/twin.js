@@ -25,7 +25,7 @@ export function createTwin(scene, amrGroup, map) {
         const start = pick({ x: 0, z: -60 + i * 26 }, 0, 30, -80, 100);
         g.position.set(start.x, 0, start.z);
         group.add(g);
-        return { g, color, route: [], idx: 0, line: null, speed: 7 + i * 0.6, wait: Math.random() * 1.5 };
+        return { g, ring, color, route: [], idx: 0, line: null, speed: 7 + i * 0.6, wait: Math.random() * 1.5, paused: false };
     });
 
     function newJob(r) {
@@ -43,6 +43,7 @@ export function createTwin(scene, amrGroup, map) {
     function update(dt) {
         if (!group.visible) return;
         for (const r of robots) {
+            if (r.paused) continue;
             if (r.wait > 0) { r.wait -= dt; if (r.wait <= 0) newJob(r); continue; }
             if (!r.route.length) { r.wait = 0.5; continue; }
             const p = r.g.position, w = r.route[r.idx];
@@ -60,5 +61,5 @@ export function createTwin(scene, amrGroup, map) {
         }
     }
 
-    return { group, update };
+    return { group, update, robots };
 }

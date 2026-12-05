@@ -48,13 +48,7 @@ function createFactoryFloorTex(rx = 20, ry = 20) {
         ctx.beginPath(); ctx.moveTo(i, 0);    ctx.lineTo(i, 1024); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(0, i);    ctx.lineTo(1024, i); ctx.stroke();
     }
-    // Safety lane markings
-    ctx.strokeStyle = '#ffaa00';
-    ctx.lineWidth = 8;
-    ctx.setLineDash([32, 32]);
-    ctx.beginPath(); ctx.moveTo(384, 0); ctx.lineTo(384, 1024); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(640, 0); ctx.lineTo(640, 1024); ctx.stroke();
-    ctx.setLineDash([]);
+    // (aisle lane markings are separate meshes in site.js, aligned to the hall)
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(rx, ry);

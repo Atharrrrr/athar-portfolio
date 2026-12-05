@@ -133,6 +133,7 @@ export const stack: { layer: string; what: string; tools: string }[] = [
     { layer: 'Systems', what: 'Architecture, integration, simulation of sites and fleets before deployment.', tools: 'System design · Simulation · State machines' },
     { layer: 'Planning', what: 'Global and local planning, behaviour, rules of the road.', tools: 'ROS 2 · Nav2 · Path & motion planning · Costmaps' },
     { layer: 'Perception', what: 'Making sense of point clouds and images, and keeping people safe.', tools: '3D LiDAR · RGB-D · RANSAC · Depth fusion · PLd safety' },
+    { layer: 'AI & learning', what: 'Learned perception and models that make robots more robust.', tools: 'PyTorch · SuperPoint · SuperGlue · Learned feature matching' },
     { layer: 'Localisation', what: 'Knowing where the robot is, indoors and out.', tools: 'LIO · VO · GTSAM · ICP / NDT · RTK-GNSS · SuperPoint / SuperGlue' },
     { layer: 'Control', what: 'Turning commands into precise, safe motion.', tools: 'Closed-loop motor control · Kinematics · Fault handling' },
     { layer: 'Embedded & electrical', what: 'The wires, boards and firmware everything else stands on.', tools: 'C / C++ · CAN · ESP32 · PCB · Harness design · PLC' },

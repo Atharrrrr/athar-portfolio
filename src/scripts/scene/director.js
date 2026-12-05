@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { BG_LIGHT, BG_DARK } from './scene-data.js';
 import { createStoryOverlays } from './overlays.js';
 import { STAND, OUT_Z } from './route.js';
+import { createPlanViz } from './planviz.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -28,13 +29,13 @@ const AIR = new THREE.Color(0xe9eef2);
 //   follow: behind the robot: back, up, side (metres), looking `ahead` metres along its heading
 //   aerial: high orbit over the site
 export const SCENES = {
-    warehouse:        { stop: 'stand',   cam: { mode: 'orbit', look: [STAND.x, 0.6, STAND.z + 6], r: 40, polar: 0.27, spin: 0.05 } },
+    warehouse:        { stop: 'stand',   cam: { mode: 'orbit', look: [STAND.x, 0.6, STAND.z + 4], r: 38, polar: 0.27, angle: Math.PI, sway: 0.1 } },
     hardware:         { stop: 'stand',   xray: 1, cam: { mode: 'orbit', look: [STAND.x, 1.1, STAND.z], r: 11.5, polar: 0.42, spin: 0.16 } },
     'hardware-close': { stop: 'stand',   xray: 1, cam: { mode: 'orbit', look: [STAND.x, 0.8, STAND.z], r: 6.6, polar: 0.36, spin: 0.1 } },
     lidar:            { drive: ['stand', 'aisle'], lidar: 1, graph: 1, cam: { mode: 'follow', back: 13, up: 13, side: -5, ahead: 5 } },
     perception:       { drive: ['aisle', 'cells'], lidar: 1, sem: 1, safety: 1, cam: { mode: 'follow', back: 10, up: 7, side: 4, ahead: 5 } },
     gnss:             { drive: ['cells', 'street'], sat: 1, cam: { mode: 'follow', back: 13, up: 5.5, side: -2.5, ahead: 8 } },
-    planning:         { drive: ['street', 'rules'], plan: 1, cam: { mode: 'follow', back: 15, up: 9, side: 3, ahead: 8 } },
+    planning:         { drive: ['street', 'rules'], plan: 1, cam: { mode: 'follow', back: 17, up: 13, side: -5, ahead: 12 } },
     simulation:       { stop: 'rules', twin: 1, cam: { mode: 'aerial', look: [0, 0, 10], r: 135, polar: 0.2, spin: 0.035 } },
 };
 
@@ -47,19 +48,20 @@ export function startDirector(deps) {
         outdoorGroup, satGroup, sigPositions, sigGeo, signalLine,
         planningGroup, planningMats, planningVolMats, planningLabels, planningLabelObjs, fp,
         hardwareGroup, diskGroup, xrayGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds, hwFloors,
-        siteGroup, route, twin, sim, journey, veil, hudPos, extras, aimLight, render,
+        siteGroup, lane, vslam, route, twin, sim, journey, veil, hudPos, extras, aimLight, render,
     } = deps;
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const overlays = createStoryOverlays(scene, amrGroup, route);
+    const planViz = createPlanViz(scene, route, amrGroup);
 
     // Route stops, as arc distances
     const STOPS = {
         stand: 0,
         aisle: route.sAt(11.6, 22),
         cells: route.sAt(11.6, 72),
-        street: route.sAt(0, 205),
-        rules: route.sAt(0, 279),
+        street: route.sAt(4, 200),
+        rules: route.sAt(4, 267),
     };
 
     const cur = { s: 0, xray: 0, lidar: 0, sem: 0, graph: 0, safety: 0, sat: 0, plan: 0, twin: 0, outside: 0 };
@@ -111,7 +113,7 @@ export function startDirector(deps) {
     }
 
     const _c = new THREE.Color();
-    function applyWorld(t, dt) {
+    function applyWorld(t, dt, key) {
         // robot pose on the route
         const pose = route.at(cur.s);
         amrGroup.position.set(pose.x, 0, pose.z);
@@ -167,17 +169,13 @@ export function startDirector(deps) {
             signalLine.computeLineDistances();
             signalLine.material.opacity = cur.sat * 0.8;
         }
-        planningGroup.visible = cur.plan > 0.01;
-        planningLabelObjs.forEach((o) => { o.visible = planningGroup.visible; });
-        if (planningGroup.visible) {
-            planningMats.forEach((m) => { m.opacity = cur.plan; });
-            planningVolMats.forEach((m) => { m.opacity = cur.plan * 0.15; });
-            planningLabels.forEach((l) => { l.style.opacity = (cur.plan * 0.9).toFixed(3); });
-            fp.position.set(vx, 0.04, vz);
-            fp.rotation.y = pose.heading;
-        }
+        // the old costmap overlay is retired; planviz.js draws this chapter
+        planningGroup.visible = false;
+        planningLabelObjs.forEach((o) => { o.visible = false; });
+        planViz.update(t, dt, cur.plan);
 
         // digital twin
+        if (lane) lane.visible = !!SCENES[key].drive || cur.twin > 0.5;
         twin.group.visible = cur.twin > 0.5;
         twin.update(dt);
 
@@ -204,7 +202,8 @@ export function startDirector(deps) {
             _want.y = c.up;
             _look.set(pose.x, 0.8, pose.z).addScaledVector(_fwd, c.ahead);
         } else {
-            orbitAngle += (reduceMotion ? 0 : c.spin) * dt;
+            if (c.angle !== undefined) orbitAngle = c.angle + (reduceMotion ? 0 : Math.sin(performance.now() / 4000) * c.sway);
+            else orbitAngle += (reduceMotion ? 0 : c.spin) * dt;
             const [lx, ly, lz] = c.look;
             const ph = Math.PI * c.polar;
             _look.set(lx, ly, lz);
@@ -230,6 +229,7 @@ export function startDirector(deps) {
 
         if (sim.isSimulationMode) {
             veil.style.opacity = '0';
+            vslam?.render(0);
             resetAfterSim = true;
             sim.tickSim(t);
             return;
@@ -247,7 +247,7 @@ export function startDirector(deps) {
         cur.xray = tg.xray;
         cur.twin = tg.twin;
 
-        const pose = applyWorld(t, dt);
+        const pose = applyWorld(t, dt, key);
         animateRobot(t, Math.min(0.12, Math.abs(cur.s - prevS) * 2.5));
         frameCamera(key, pose, dt);
         first = false;
@@ -256,6 +256,7 @@ export function startDirector(deps) {
         veil.style.opacity = veilAlpha.toFixed(3);
 
         render();
+        vslam?.render(cur.graph);
 
         if (!announced) { announced = true; dispatchEvent(new Event('stage:ready')); }
         if (hudPos && ++frameNo % 8 === 0) {

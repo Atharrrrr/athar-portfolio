@@ -5,5 +5,6 @@ import map from './map.js';
 import arm from './arm.js';
 import deliver from './deliver.js';
 import fleet from './fleet.js';
+import diagnose from './diagnose.js';
 
-export const LEVELS = [wire, tune, map, arm, deliver, fleet];
+export const LEVELS = [wire, tune, map, arm, deliver, fleet, diagnose];

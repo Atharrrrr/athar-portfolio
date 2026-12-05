@@ -33,6 +33,7 @@ import { buildHardware } from './hardware.js';
 import { buildRoute, laneMesh } from './route.js';
 import { buildSite, dressSite } from './site.js';
 import { createTwin } from './twin.js';
+import { createVslam } from './vslam.js';
 import { loadEnvironments } from './assets.js';
 import { dressFactory, dressOutdoor } from './dressing.js';
 import { initSimulation } from './simulation.js';
@@ -114,8 +115,10 @@ function initScene() {
     const hardware = buildHardware(scene);
     const site = buildSite(scene);
     const route = buildRoute(factory.collisionBoxes);
-    site.site.add(laneMesh(route));
+    const lane = laneMesh(route);
+    site.site.add(lane);
     const twin = createTwin(scene, vehicle.amrGroup, route.map);
+    const vslam = createVslam({ scene, renderer, amrGroup: vehicle.amrGroup, factoryMats: factory.factoryMats, pointCloud: factory.pointCloud, collisionBoxes: factory.collisionBoxes, view });
 
     // CC0 lighting and models arrive asynchronously; the scene works without them.
     const extras = { env: {}, factory: null, outdoor: null, site: null, ambient };
@@ -194,7 +197,7 @@ function initScene() {
         hwLidarSpin: hardware.hwLidarSpin,
         hwSpinWheels: hardware.hwSpinWheels,
         hwBlinkingLeds: hardware.hwBlinkingLeds,
-        route, sim, journey, veil,
+        route, lane, vslam, sim, journey, veil,
         hudPos: stage.querySelector('[data-stage-pos]'),
     });
 

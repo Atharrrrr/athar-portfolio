@@ -106,14 +106,14 @@ export function createStoryOverlays(scene, amrGroup, route) {
     function update(t, { graph: g = 0, safety: s = 0, z = 0, x = 0, dist = 0, heading = 0 }) {
         graph.visible = g > 0.01;
         if (graph.visible) {
-            layoutGraph(dist);
-            nodeMat.opacity = 0.95 * g;
-            edgeMat.opacity = 0.7 * g;
-            loopMat.opacity = 0.75 * g;
+            // Only the soft scan pulse is drawn in the story; the trajectory
+            // trail read as clutter, and the VSLAM inset now carries this chapter.
+            nodes.visible = false; edges.visible = false;
+            loops.forEach((l) => { l.visible = false; });
             const ph = (t % 1.4) / 1.4;
             pulse.scale.setScalar(0.4 + ph * 11);
             pulse.position.set(x, 0.05, z);
-            pulse.material.opacity = (1 - ph) * 0.55 * g;
+            pulse.material.opacity = (1 - ph) * 0.3 * g;
         }
         safety.visible = s > 0.01;
         if (safety.visible) {
