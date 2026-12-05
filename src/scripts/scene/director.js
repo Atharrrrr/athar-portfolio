@@ -19,6 +19,7 @@ import { createStoryOverlays } from './overlays.js';
 import { STAND, OUT_Z } from './route.js';
 import { createPlanViz } from './planviz.js';
 import { setOpacity } from './assets.js';
+import { walk } from './people.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -49,7 +50,7 @@ export function startDirector(deps) {
         outdoorGroup, satGroup, sigPositions, sigGeo, signalLine,
         planningGroup, planningMats, planningVolMats, planningLabels, planningLabelObjs, fp,
         hardwareGroup, diskGroup, xrayGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds, hwFloors,
-        siteGroup, lane, vslam, route, twin, sim, journey, veil, hudPos, extras, aimLight, render,
+        siteGroup, lane, vslam, route, twin, sim, journey, veil, hudPos, extras, aimLight, render, loading,
     } = deps;
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -74,6 +75,7 @@ export function startDirector(deps) {
     let lastT = performance.now() / 1000;
     let frameNo = 0;
     let announced = false;
+    let readyFrames = 0;
     let resetAfterSim = false;
 
     outdoorGroup.position.set(0, 0, OUT_Z);
@@ -107,6 +109,8 @@ export function startDirector(deps) {
             if (w.z > 60) w.z = -60;
             if (w.z < -60) w.z = 60;
             w.mesh.position.z = w.z;
+            w.phase += Math.abs(w.speed) * dt * 3.4;
+            walk(w, w.phase);
             // keep the assembly bay clear while the robot is on the stand
             const nearStand = Math.abs(w.mesh.position.x - STAND.x) < 7 && Math.abs(w.z - STAND.z) < 8;
             w.mesh.visible = cur.lidar < 0.3 && !(nearStand && cur.s < 4);
@@ -270,13 +274,17 @@ export function startDirector(deps) {
         frameCamera(key, pose, dt);
         first = false;
 
-        veilAlpha = Math.max(0, veilAlpha - dt / (reduceMotion ? 0.01 : 0.6));
+        // hold the veil until every model and texture is in (a few frames more
+        // to upload them to the GPU), then fade the finished world in
+        if (!loading || loading.done) readyFrames++;
+        if (readyFrames > 3) veilAlpha = Math.max(0, veilAlpha - dt / (reduceMotion ? 0.01 : 0.6));
         veil.style.opacity = veilAlpha.toFixed(3);
+        veil.toggleAttribute('data-loading', veilAlpha >= 1);
 
         render();
         vslam?.render(cur.graph, cur.sem);
 
-        if (!announced) { announced = true; dispatchEvent(new Event('stage:ready')); }
+        if (!announced && readyFrames > 3) { announced = true; dispatchEvent(new Event('stage:ready')); }
         if (hudPos && ++frameNo % 8 === 0) {
             hudPos.textContent = cur.xray > 0.5
                 ? `θ ${(((THREE.MathUtils.radToDeg(diskGroup.rotation.y) % 360) + 360) % 360).toFixed(1)}°`

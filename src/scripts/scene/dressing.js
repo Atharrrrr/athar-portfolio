@@ -58,10 +58,9 @@ export async function dressFactory(factory) {
     const { factoryGroup, factoryMats, movingWorkers } = factory;
     repaint(factoryGroup);
 
-    const [armA, armB, conveyor, scanner, machine, cone, warning, boxL, boxS, worker, male, female] = await Promise.all([
+    const [armA, armB, conveyor, scanner, machine, cone, warning] = await Promise.all([
         'factory/robot-arm-a.glb', 'factory/robot-arm-b.glb', 'factory/conveyor-long-sides.glb', 'factory/scanner-high.glb',
-        'factory/screen-panel-wide.glb', 'factory/cone.glb', 'factory/warning-traffic.glb', 'factory/box-large.glb', 'factory/box-small.glb',
-        'characters/character-worker.glb', 'characters/character-male-b.glb', 'characters/character-female-a.glb',
+        'factory/screen-panel-wide.glb', 'factory/cone.glb', 'factory/warning-traffic.glb',
     ].map(loadModel));
 
     const prep = (gltf, amount = 0.45) => toneObject(instance(gltf), amount, 0.06);
@@ -118,35 +117,10 @@ export async function dressFactory(factory) {
         addToFade(w, factoryMats);
     }));
 
-    // ── people ────────────────────────────────────────────────────────────────
-    const sources = [worker, worker, male, female];
-    const mixers = [];
-    movingWorkers.forEach((w, i) => {
-        const src = sources[i % sources.length];
-        const person = prep(src, 0.35);
-        const target = new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.72, 0.3));
-        fitInto(person, target, { uniform: true, turn: w.speed > 0 ? 0 : Math.PI });
-        person.userData.dressed = true;
-        w.mesh.children.forEach((c) => { if (!c.userData.dressed) c.visible = false; });
-        w.mesh.add(person);
-        addToFade(person, factoryMats);
-        const mixer = new THREE.AnimationMixer(person);
-        const clip = THREE.AnimationClip.findByName(src.animations, 'walk');
-        if (clip) {
-            const action = mixer.clipAction(clip);
-            action.timeScale = Math.abs(w.speed) * 0.85;
-            action.time = Math.random() * clip.duration;
-            action.play();
-        }
-        mixers.push({ mixer, mesh: w.mesh });
-        w.dressed = true;
-    });
+    // People stay the site's own simple figures (people.js): they read better
+    // against the light floor than the clay characters did.
 
-    return {
-        update(dt) {
-            for (const m of mixers) if (m.mesh.visible) m.mixer.update(dt);
-        },
-    };
+    return { update() {} };
 }
 
 /** Dress the street: parked and passing vehicles, signals, works zone. */

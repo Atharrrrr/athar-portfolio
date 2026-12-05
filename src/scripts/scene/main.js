@@ -54,8 +54,33 @@ if (hasWebGL()) {
     initScene();
 } else {
     document.documentElement.classList.add('no-webgl');
+    dispatchEvent(new Event('stage:ready'));
     const tick = () => { journey.update(); requestAnimationFrame(tick); };
     tick();
+}
+
+/**
+ * Count the files three.js loaders fetch (models, textures, HDRIs) through
+ * the default loading manager, so the veil can wait for the last texture.
+ */
+function trackDownloads() {
+    const m = THREE.DefaultLoadingManager;
+    let loaded = 0, total = 0;
+    const waiters = [];
+    const t = {
+        onChange: null,
+        fraction: () => (total ? loaded / total : 0),
+        idle: () => (loaded >= total ? Promise.resolve() : new Promise((r) => waiters.push(r))),
+    };
+    const tick = (url, l, n) => {
+        loaded = l; total = n;
+        t.onChange?.();
+        if (loaded >= total) waiters.splice(0).forEach((r) => r());
+    };
+    m.onStart = tick;
+    m.onProgress = tick;
+    m.onError = () => { loaded++; tick(null, loaded, total); };
+    return t;
 }
 
 function initScene() {
@@ -123,14 +148,33 @@ function initScene() {
     const vslam = createVslam({ scene, renderer, amrGroup: vehicle.amrGroup, factoryMats: factory.factoryMats, pointCloud: factory.pointCloud, collisionBoxes: factory.collisionBoxes, view, factoryGroup: factory.factoryGroup, movingWorkers: factory.movingWorkers, detections: DETECTIONS });
 
     // CC0 lighting and models arrive asynchronously; the scene works without them.
+    // The stage stays behind its veil until all of it has arrived (or 12 s
+    // pass), so nobody sees the placeholder world pop into the finished one.
     const extras = { env: {}, factory: null, outdoor: null, site: null, ambient };
-    loadEnvironments(renderer).then((env) => { extras.env = env; ambient.intensity = 0.25; });
-    dressFactory(factory).then((d) => { extras.factory = d; }).catch((e) => console.warn('factory dressing failed', e));
-    dressOutdoor(outdoor).then((d) => { extras.outdoor = d; }).catch((e) => console.warn('outdoor dressing failed', e));
-    photorealFactory(factory).catch((e) => console.warn('photoreal factory failed', e));
-    photorealSite(site).catch((e) => console.warn('photoreal site failed', e));
-    photorealOutdoor(outdoor).catch((e) => console.warn('photoreal outdoor failed', e));
-    dressSite(site.site, site.bay).then((d) => { extras.site = d; }).catch((e) => console.warn('site dressing failed', e));
+    const net = trackDownloads();
+    const loads = [
+        loadEnvironments(renderer).then((env) => { extras.env = env; ambient.intensity = 0.25; }),
+        dressFactory(factory).then((d) => { extras.factory = d; }).catch((e) => console.warn('factory dressing failed', e)),
+        dressOutdoor(outdoor).then((d) => { extras.outdoor = d; }).catch((e) => console.warn('outdoor dressing failed', e)),
+        photorealFactory(factory).catch((e) => console.warn('photoreal factory failed', e)),
+        photorealSite(site).catch((e) => console.warn('photoreal site failed', e)),
+        photorealOutdoor(outdoor).catch((e) => console.warn('photoreal outdoor failed', e)),
+        dressSite(site.site, site.bay).then((d) => { extras.site = d; }).catch((e) => console.warn('site dressing failed', e)),
+    ];
+    const loading = { done: false, progress: 0 };
+    const loadBar = document.querySelector('[data-stage-load]');
+    addEventListener('stage:progress', (e) => { if (loadBar) loadBar.style.transform = `scaleX(${Math.max(0.04, e.detail).toFixed(3)})`; });
+    let settled = 0;
+    const report = () => {
+        loading.progress = Math.min(0.99, 0.5 * (settled / loads.length) + 0.5 * net.fraction());
+        dispatchEvent(new CustomEvent('stage:progress', { detail: loading.progress }));
+    };
+    loads.forEach((p) => p.finally(() => { settled++; report(); }));
+    net.onChange = report;
+    Promise.race([
+        Promise.allSettled(loads).then(() => net.idle()),
+        new Promise((r) => setTimeout(r, 12000)),
+    ]).then(() => { loading.done = true; loading.progress = 1; dispatchEvent(new CustomEvent('stage:progress', { detail: 1 })); });
 
     // ── rendering: ambient occlusion where the device can afford it ──────────
     const composer = new EffectComposer(renderer);
@@ -232,7 +276,7 @@ function initScene() {
         hwLidarSpin: hardware.hwLidarSpin,
         hwSpinWheels: hardware.hwSpinWheels,
         hwBlinkingLeds: hardware.hwBlinkingLeds,
-        route, lane, vslam, sim, journey, veil, view,
+        route, lane, vslam, sim, journey, veil, view, loading,
         hudPos: stage.querySelector('[data-stage-pos]'),
     });
 

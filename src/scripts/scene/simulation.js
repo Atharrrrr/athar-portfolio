@@ -14,6 +14,7 @@ import { stepVehicle, fmtTime, esc } from './game/kit.js';
 import { LEVELS } from './game/levels/index.js';
 import { track } from '../track.js';
 import { setOpacity } from './assets.js';
+import { walk } from './people.js';
 
 export function initSimulation(deps) {
     const {
@@ -324,6 +325,8 @@ export function initSimulation(deps) {
                 if (w.z > 60) w.z = -60;
                 if (w.z < -60) w.z = 60;
                 w.mesh.position.z = w.z;
+                w.phase += Math.abs(w.speed) * dt * 3.4;
+                walk(w, w.phase);
             });
             extras?.factory?.update(dt);
         }

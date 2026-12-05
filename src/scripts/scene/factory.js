@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { buildPerson, OUTFITS } from './people.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CSS2DObject }        from 'three/addons/renderers/CSS2DRenderer.js';
 import { SEM, SEM_DEFAULT_RGB, DETECTIONS } from './scene-data.js';
@@ -450,21 +451,8 @@ export function buildFactory(scene) {
 
     // ── ANIMATED WORKERS ───────────────────────────────────────────────────────
     const movingWorkers = [];
-    const suitMat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, roughness: 0.8 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xffccaa, roughness: 0.6 });
-    const hatMat  = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
-    const armGeo  = new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8); armGeo.translate(0, -0.25, 0);
-    const legGeo  = new THREE.CylinderGeometry(0.05, 0.05, 0.6, 8); legGeo.translate(0, -0.3, 0);
-
-    for (let i = 0; i < 90; i++) {
-        const w = new THREE.Group();
-        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.2), suitMat); torso.position.y = 0.9; w.add(torso);
-        const head  = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 16), skinMat); head.position.y = 1.3; w.add(head);
-        const hat   = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 16), hatMat); hat.position.y = 1.38; w.add(hat);
-        const la = new THREE.Mesh(armGeo, suitMat); la.position.set( 0.18, 1.15, 0); w.add(la);
-        const ra = new THREE.Mesh(armGeo, suitMat); ra.position.set(-0.18, 1.15, 0); w.add(ra);
-        const ll = new THREE.Mesh(legGeo, suitMat); ll.position.set( 0.08, 0.6, 0); w.add(ll);
-        const rl = new THREE.Mesh(legGeo, suitMat); rl.position.set(-0.08, 0.6, 0); w.add(rl);
+    for (let i = 0; i < 72; i++) {
+        const { group: w, la, ra, ll, rl } = buildPerson(OUTFITS[i % OUTFITS.length]);
         const lx  = (Math.random() > 0.5 ? 1 : -1) * (3.0 + Math.random() * 25.0);
         const sz  = (Math.random() - 0.5) * 160;
         const dir = Math.random() > 0.5 ? 1 : -1;

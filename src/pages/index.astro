@@ -32,7 +32,7 @@ const work = (await getCollection('projects'))
             <div class="journey__stage">
                 <div class="stage" data-stage data-needs-webgl>
                     <div class="stage__view" data-stage-view>
-                        <div class="stage__veil" data-stage-veil></div>
+                        <div class="stage__veil" data-stage-veil data-loading><div class="stage__load" aria-hidden="true"><span class="stage__load-label">Bringing the hall online</span><span class="stage__load-bar"><i data-stage-load></i></span></div></div>
                         <div class="stage__hud" aria-hidden="true">
                             <span class="hud hud--tl"><i class="hud__dot"></i><span data-stage-label>Hall 01 · assembly</span></span>
                             <span class="hud hud--tr" data-stage-index>00 / {String(chapters.length).padStart(2, '0')}</span>
@@ -138,16 +138,22 @@ const work = (await getCollection('projects'))
 
         <!-- ── CONTACT ──────────────────────────────────────────────────────── -->
         <section class="section contact" id="contact">
-            <div class="shell">
-                <p class="section-head__kicker">Contact</p>
-                <h2 class="contact__title">Let’s build something that works <em>outside the lab.</em></h2>
-                <a class="contact__email" href={`mailto:${site.email}`}>{site.email}<Icon name="arrow-up-right" /></a>
-                <ul class="contact__links">
-                    <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
-                    <li><a href={site.github} target="_blank" rel="noopener">GitHub</a></li>
-                    <li><a href={site.phoneHref}>{site.phone}</a></li>
-                    <li><span>{site.location}</span></li>
-                </ul>
+            <div class="shell contact__grid">
+                <div class="contact__main">
+                    <p class="section-head__kicker">Contact</p>
+                    <h2 class="contact__title">Let’s build something that works <em>outside the lab.</em></h2>
+                    <a class="contact__email" href={`mailto:${site.email}`}>{site.email}<Icon name="arrow-up-right" /></a>
+                    <ul class="contact__links">
+                        <li><a href={site.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
+                        <li><a href={site.github} target="_blank" rel="noopener">GitHub</a></li>
+                        <li><a href={site.phoneHref}>{site.phone}</a></li>
+                        <li><span>{site.location}</span></li>
+                    </ul>
+                </div>
+                <figure class="contact__photo">
+                    <img src={url('/athar.jpeg')} alt={`${site.name}, smiling, arms crossed, by the sea`} width="670" height="883" loading="lazy" decoding="async" />
+                    <figcaption><span>{site.name}</span><span>{site.role}</span></figcaption>
+                </figure>
             </div>
         </section>
     </main>

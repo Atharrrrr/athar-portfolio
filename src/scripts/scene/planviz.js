@@ -14,6 +14,7 @@
  */
 
 import * as THREE from 'three';
+import { buildPerson, walk, OUTFITS } from './people.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { loadModel, instance, toneObject, fitInto } from './assets.js';
 import { OUT_Z } from './route.js';
@@ -136,15 +137,11 @@ export function createPlanViz(scene, route, amrGroup, view) {
     const ped = new THREE.Group(); group.add(ped);
     const pedBox = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.8, 1.9, 0.8)), fade(new THREE.LineBasicMaterial({ color: PED, toneMapped: false }), 1));
     pedBox.position.y = 0.95; ped.add(pedBox);
-    let pedMixer = null;
-    loadModel('characters/character-female-a.glb').then((gltf) => {
-        const p = toneObject(instance(gltf), 0.3, 0.05);
-        fitInto(p, new THREE.Box3(new THREE.Vector3(-0.3, 0, -0.3), new THREE.Vector3(0.3, 1.72, 0.3)), { uniform: true, turn: -Math.PI / 2 });
-        ped.add(p);
-        pedMixer = new THREE.AnimationMixer(p);
-        const clip = THREE.AnimationClip.findByName(gltf.animations, 'walk');
-        if (clip) pedMixer.clipAction(clip).play();
-    }).catch(() => {});
+    const pedFig = buildPerson(OUTFITS[1]);
+    pedFig.group.rotation.y = -Math.PI / 2;
+    pedFig.group.scale.setScalar(1.18);
+    ped.add(pedFig.group);
+    let pedPhase = 0;
     const MODES = [{ p: 0.74, turn: 0 }, { p: 0.19, turn: 0.55 }, { p: 0.07, turn: -0.9 }];
     const modes = MODES.map((m) => {
         const pos = new Float32Array(24 * 3);
@@ -250,7 +247,7 @@ export function createPlanViz(scene, route, amrGroup, view) {
         pedX -= dt * 1.2;
         if (pedX < -11) pedX = 11;
         ped.position.set(pedX, 0, CROSS.z);
-        pedMixer?.update(dt);
+        pedPhase += dt * 5.5; walk(pedFig, pedPhase);
         pedChip.position.set(pedX - 1.5, 3.4, CROSS.z + 1.5);
         modes.forEach((m) => {
             let x = pedX, z = CROSS.z, h = -Math.PI / 2;

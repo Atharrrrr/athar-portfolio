@@ -10,7 +10,7 @@
  */
 
 import * as THREE from 'three';
-import { loadModel, instance, fitInto, localBox, pbrMaterial, clayMaterial } from './assets.js';
+import { loadModel, instance, fitInto, localBox, pbrMaterial, clayMaterial, tone } from './assets.js';
 import { DOOR } from './route.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -158,9 +158,10 @@ export async function photorealFactory(factory) {
     });
     [housing, tube].forEach((m) => { m.castShadow = m.receiveShadow = false; factoryMats.add(m.material); factoryGroup.add(m); });
 
-    // ── an overhead crane spanning the centre bay, over the assembly stand ────
-    const cr = put(crane, factoryGroup, new THREE.Box3(new THREE.Vector3(-8.6, 10.4, -31), new THREE.Vector3(8.6, 13.4, -24)), { uniform: true, by: 'footprint' });
-    cr.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+    // ── an overhead crane over the loading bay, by the exit door, toned to the
+    //    hall's light palette (kept clear of the assembly stand and hero shot)
+    const cr = put(crane, factoryGroup, new THREE.Box3(new THREE.Vector3(-8.6, 10.4, 84), new THREE.Vector3(8.6, 13.4, 91)), { uniform: true, by: 'footprint' });
+    cr.traverse((o) => { if (o.isMesh) { o.castShadow = false; tone(o.material, 0.7, 0.22); } });
 
     // merge all the static photoreal props into a few draw calls
     const kinds = { cardboard_box_01: 'rack', steel_frame_shelves_01: 'rack', plastic_crate_03: 'rack', tool_cart: 'workbench', Barrel_01: 'pallet' };
