@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const MAX_NODES = 80;
 const SPACING = 1.6;
 
-export function createStoryOverlays(scene, amrGroup) {
+export function createStoryOverlays(scene, amrGroup, route) {
     // ── pose graph ────────────────────────────────────────────────────────────
     const graph = new THREE.Group();
     scene.add(graph);
@@ -49,41 +49,41 @@ export function createStoryOverlays(scene, amrGroup) {
 
     const m4 = new THREE.Matrix4();
     let lastCount = -1;
-    // a gentle lateral wobble so the trajectory reads as an estimate, not a ruler
-    const nodeX = (i) => Math.sin(i * 0.7) * 0.18 + Math.sin(i * 0.23) * 0.3;
+    // Keyframes sit on the route behind the robot, with a little lateral
+    // wobble so the trajectory reads as an estimate rather than a ruler.
+    const node = (k) => {
+        const p = route.at(k * SPACING);
+        const w = Math.sin(k * 0.7) * 0.14 + Math.sin(k * 0.23) * 0.22;
+        return new THREE.Vector3(p.x + Math.cos(p.heading) * w, 0.16, p.z - Math.sin(p.heading) * w);
+    };
 
-    function layoutGraph(z) {
-        const count = Math.min(MAX_NODES, Math.max(0, Math.floor(z / SPACING)));
-        if (count === lastCount) return;
-        lastCount = count;
-        const first = Math.max(0, Math.floor(z / SPACING) - MAX_NODES);
+    function layoutGraph(s) {
+        const last = Math.floor(s / SPACING);
+        if (last === lastCount) return;
+        lastCount = last;
+        const first = Math.max(0, last - MAX_NODES + 1);
+        const count = Math.max(0, last - first + 1);
+        const pts = [];
         for (let i = 0; i < count; i++) {
-            const k = first + i;
-            m4.makeTranslation(nodeX(k), 0.16, k * SPACING);
+            const v = node(first + i);
+            pts.push(v);
+            m4.makeTranslation(v.x, v.y, v.z);
             nodes.setMatrixAt(i, m4);
-            if (i > 0) {
-                const p = (i - 1) * 6;
-                edgePos[p] = nodeX(k - 1); edgePos[p + 1] = 0.16; edgePos[p + 2] = (k - 1) * SPACING;
-                edgePos[p + 3] = nodeX(k); edgePos[p + 4] = 0.16; edgePos[p + 5] = k * SPACING;
-            }
+            if (i > 0) edgePos.set([pts[i - 1].x, 0.16, pts[i - 1].z, v.x, 0.16, v.z], (i - 1) * 6);
         }
         nodes.count = count;
         nodes.instanceMatrix.needsUpdate = true;
         edgeGeo.setDrawRange(0, Math.max(0, count - 1) * 2);
         edgeGeo.attributes.position.needsUpdate = true;
 
-        // loop closures from recent keyframes back to older ones
+        // a few short loop closures between recent and slightly older keyframes
         loops.forEach((l, j) => {
-            const a = count - 1 - j * 3;
-            const b = a - (9 + j * 5);
+            const a = count - 1 - j * 4, b = a - (7 + j * 3);
             if (b < 0) { l.visible = false; return; }
-            const ka = first + a, kb = first + b;
-            const pa = new THREE.Vector3(nodeX(ka), 0.16, ka * SPACING);
-            const pb = new THREE.Vector3(nodeX(kb), 0.16, kb * SPACING);
-            const mid = pa.clone().lerp(pb, 0.5).add(new THREE.Vector3((j % 2 ? 1 : -1) * 1.6, 1.4 + j * 0.4, 0));
-            const pts = new THREE.QuadraticBezierCurve3(pa, mid, pb).getPoints(24);
+            const pa = pts[a], pb = pts[b];
+            const mid = pa.clone().lerp(pb, 0.5).add(new THREE.Vector3(0, 1.0 + j * 0.3, 0));
             l.geometry.dispose();
-            l.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+            l.geometry = new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(pa, mid, pb).getPoints(24));
             l.computeLineDistances();
             l.visible = true;
         });
@@ -103,10 +103,10 @@ export function createStoryOverlays(scene, amrGroup) {
     });
     scene.add(safety);
 
-    function update(t, { graph: g = 0, safety: s = 0, z = 0, x = 0 }) {
+    function update(t, { graph: g = 0, safety: s = 0, z = 0, x = 0, dist = 0, heading = 0 }) {
         graph.visible = g > 0.01;
         if (graph.visible) {
-            layoutGraph(z);
+            layoutGraph(dist);
             nodeMat.opacity = 0.95 * g;
             edgeMat.opacity = 0.7 * g;
             loopMat.opacity = 0.75 * g;
@@ -118,6 +118,7 @@ export function createStoryOverlays(scene, amrGroup) {
         safety.visible = s > 0.01;
         if (safety.visible) {
             safety.position.set(x, 0, z);
+            safety.rotation.y = heading;
             const breathe = 0.85 + Math.sin(t * 3) * 0.15;
             protect.material.opacity = 0.16 * s * breathe;
             protectEdge.material.opacity = 0.9 * s;

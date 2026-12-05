@@ -79,6 +79,16 @@ export function initSimulation(deps) {
         amrGroup.visible = robotVisible;
         factoryMats.forEach((m) => { m.opacity = ghost; });
         movingWorkers.forEach((w) => { w.mesh.visible = workers && family === 'factory'; });
+        // the journey's world: no roof, no fleet; the x-ray robot gets its own floor
+        if (deps.roof) deps.roof.visible = false;
+        if (deps.twin) deps.twin.group.visible = false;
+        if (deps.siteGroup) deps.siteGroup.visible = family === 'factory' && ghost === 1;
+        if (family === 'hardware') {
+            hardwareGroup.position.set(0, 0, 0);
+            hardwareGroup.scale.setScalar(1);
+            deps.hwFloors?.forEach((m) => { m.visible = true; });
+            if (deps.xrayGroup) deps.xrayGroup.visible = true;
+        }
         const bg = family === 'hardware' ? 0xf4f6f8 : family === 'none' ? 0xf2f1ec : 0xf0f4f8;
         scene.background.set(ghost < 1 ? 0x080b11 : bg);
         scene.fog.color.copy(scene.background);

@@ -2,88 +2,86 @@
  * director.js
  * Drives the 3D stage from the journey on the home page.
  *
- * Each journey step names a scene (see SCENES). A scene belongs to a
- * "family" — one physical environment — plus a set of parameters
- * (LiDAR blend, semantic blend, satellite, planning overlay, camera).
- * Within a family the director glides every parameter towards the new
- * scene's values, so warehouse → LiDAR → perception is one continuous
- * shot. Changing family (e.g. warehouse → outdoor) dips the stage to its
- * background colour, swaps the environment and fades back in.
+ * The whole journey happens in one place: the robot is assembled on a test
+ * stand inside the hall, drives a winding A*-planned route through it, rolls
+ * out of the loading door into the yard and down the street. The finale rises
+ * to an aerial digital twin of the site with a fleet at work.
+ *
+ * Each journey step names a scene. A scene sets where the robot is on the
+ * route (a range of arc distance that scroll moves through), how the camera
+ * frames it (orbit, follow or aerial), and the overlay weights (LiDAR,
+ * semantics, pose graph, safety fields, GNSS, planning). Everything glides.
  */
 
 import * as THREE from 'three';
-import { OUTDOOR_ENTRY_Z, BG_LIGHT, BG_DARK, BG_OUTDOOR } from './scene-data.js';
+import { BG_LIGHT, BG_DARK } from './scene-data.js';
 import { createStoryOverlays } from './overlays.js';
+import { STAND, OUT_Z } from './route.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const lerp = (a, b, t) => a + (b - a) * t;
+const SKY = new THREE.Color(0xc4dcec);
+const AIR = new THREE.Color(0xe9eef2);
 
-// amr: [start, end] position along the drive, advanced by scroll within the step.
-// cam: r = orbit radius, polar = polar angle (×π), tY = target height, tZ = target offset along the drive.
+// Camera presets
+//   orbit:  around `look`, radius r, polar angle (×π), turning at `spin` rad/s
+//   follow: behind the robot: back, up, side (metres), looking `ahead` metres along its heading
+//   aerial: high orbit over the site
 export const SCENES = {
-    warehouse:        { family: 'factory',  amr: [0, 12],  lidar: 0, sem: 0, cam: { r: 15, polar: 0.25, tY: 0.6, tZ: 0 }, spin: 1.2 },
-    hardware:         { family: 'hardware', cam: { r: 11.5, polar: 0.45, tY: 1.1, tZ: 0 }, spin: 1.4 },
-    'hardware-close': { family: 'hardware', cam: { r: 6.8, polar: 0.36, tY: 0.7, tZ: 0 }, spin: 1.0 },
-    lidar:            { family: 'factory',  amr: [16, 32], lidar: 1, sem: 0, graph: 1, cam: { r: 24, polar: 0.38, tY: 0.8, tZ: 0 }, spin: 1.6 },
-    perception:       { family: 'factory',  amr: [38, 48], lidar: 1, sem: 1, safety: 1, cam: { r: 19, polar: 0.42, tY: 1.2, tZ: 2 }, spin: 1.4 },
-    gnss:             { family: 'outdoor',  amr: [0, 6],   sat: 1, plan: 0, cam: { r: 22, polar: 0.44, tY: 1.2, tZ: 0 }, spin: 1.6 },
-    planning:         { family: 'outdoor',  amr: [7, 14],  sat: 0, plan: 1, cam: { r: 22, polar: 0.40, tY: 1.2, tZ: 4 }, spin: 1.4 },
-    simulation:       { family: 'console',  cam: { r: 15, polar: 0.46, tY: 1.0, tZ: 0 }, spin: 1.2 },
-};
-
-const BG = {
-    hardware: new THREE.Color(0xf4f6f8),
-    console: new THREE.Color(0xf8fafc),
+    warehouse:        { stop: 'stand',   cam: { mode: 'orbit', look: [STAND.x, 0.6, STAND.z + 6], r: 40, polar: 0.27, spin: 0.05 } },
+    hardware:         { stop: 'stand',   xray: 1, cam: { mode: 'orbit', look: [STAND.x, 1.1, STAND.z], r: 11.5, polar: 0.42, spin: 0.16 } },
+    'hardware-close': { stop: 'stand',   xray: 1, cam: { mode: 'orbit', look: [STAND.x, 0.8, STAND.z], r: 6.6, polar: 0.36, spin: 0.1 } },
+    lidar:            { drive: ['stand', 'aisle'], lidar: 1, graph: 1, cam: { mode: 'follow', back: 13, up: 13, side: -5, ahead: 5 } },
+    perception:       { drive: ['aisle', 'cells'], lidar: 1, sem: 1, safety: 1, cam: { mode: 'follow', back: 10, up: 7, side: 4, ahead: 5 } },
+    gnss:             { drive: ['cells', 'street'], sat: 1, cam: { mode: 'follow', back: 13, up: 5.5, side: -2.5, ahead: 8 } },
+    planning:         { drive: ['street', 'rules'], plan: 1, cam: { mode: 'follow', back: 15, up: 9, side: 3, ahead: 8 } },
+    simulation:       { stop: 'rules', twin: 1, cam: { mode: 'aerial', look: [0, 0, 10], r: 135, polar: 0.2, spin: 0.035 } },
 };
 
 export function startDirector(deps) {
     const {
-        scene, camera, controls, renderer, labelRenderer,
+        scene, camera, renderer, labelRenderer,
         amrGroup, eyesGroup, animatedWheels, spinningSensors, animatedAntennas,
-        factoryGroup, factoryMats, movingWorkers, pointCloud, ptMat,
+        factoryGroup, factoryMats, movingWorkers, pointCloud, ptMat, roof,
         detBoxMeshes, detBoxMats, detLabelDivs, detLabelObjs,
         outdoorGroup, satGroup, sigPositions, sigGeo, signalLine,
         planningGroup, planningMats, planningVolMats, planningLabels, planningLabelObjs, fp,
-        hardwareGroup, diskGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds,
-        operator, sim, journey, veil, hudPos, extras, aimLight,
+        hardwareGroup, diskGroup, xrayGroup, hwLidarSpin, hwSpinWheels, hwBlinkingLeds, hwFloors,
+        siteGroup, route, twin, sim, journey, veil, hudPos, extras, aimLight, render,
     } = deps;
-    const ENV = { factory: ['warehouse', 0.55], outdoor: ['city', 0.7], hardware: ['studio', 0.9], console: ['studio', 0.6] };
-    let frameNo = 0;
-    let announced = false;
 
     const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const overlays = createStoryOverlays(scene, amrGroup, route);
 
-    // Current (smoothed) state
-    let family = null;
-    const overlays = createStoryOverlays(scene, amrGroup);
-    const cur = { amr: 0, lidar: 0, sem: 0, sat: 0, plan: 0, graph: 0, safety: 0, r: 21, polar: 0.43, tY: 0.8, tZ: 0, spin: 1.6 };
-    let veilAlpha = 1;          // starts covered, fades in on first frame
-    let dipping = false;
-    let pendingKey = null;
+    // Route stops, as arc distances
+    const STOPS = {
+        stand: 0,
+        aisle: route.sAt(11.6, 22),
+        cells: route.sAt(11.6, 72),
+        street: route.sAt(0, 205),
+        rules: route.sAt(0, 279),
+    };
+
+    const cur = { s: 0, xray: 0, lidar: 0, sem: 0, graph: 0, safety: 0, sat: 0, plan: 0, twin: 0, outside: 0 };
+    const camPos = new THREE.Vector3(30, 30, -60);
+    const camLook = new THREE.Vector3(STAND.x, 0.6, STAND.z);
+    let orbitAngle = 0.9;
+    let first = true;
+    let veilAlpha = 1;
     let lastT = performance.now() / 1000;
+    let frameNo = 0;
+    let announced = false;
+    let resetAfterSim = false;
 
-    function targetFor(key, f) {
-        const s = SCENES[key];
+    outdoorGroup.position.set(0, 0, OUT_Z);
+
+    function targets(key, f) {
+        const sc = SCENES[key];
+        const s = sc.drive ? lerp(STOPS[sc.drive[0]], STOPS[sc.drive[1]], f) : STOPS[sc.stop];
         return {
-            amr: s.amr ? lerp(s.amr[0], s.amr[1], f) : cur.amr,
-            lidar: s.lidar ?? 0, sem: s.sem ?? 0, sat: s.sat ?? 0, plan: s.plan ?? 0, graph: s.graph ?? 0, safety: s.safety ?? 0,
-            r: s.cam.r, polar: s.cam.polar, tY: s.cam.tY, tZ: s.cam.tZ, spin: s.spin,
+            s, xray: sc.xray ?? 0, lidar: sc.lidar ?? 0, sem: sc.sem ?? 0, graph: sc.graph ?? 0,
+            safety: sc.safety ?? 0, sat: sc.sat ?? 0, plan: sc.plan ?? 0, twin: sc.twin ?? 0,
         };
-    }
-
-    function showFamily(fam) {
-        factoryGroup.visible = fam === 'factory';
-        pointCloud.visible = fam === 'factory';
-        outdoorGroup.visible = fam === 'outdoor';
-        hardwareGroup.visible = fam === 'hardware';
-        operator.operatorGroup.visible = fam === 'console';
-        amrGroup.visible = fam === 'factory' || fam === 'outdoor';
-        if (fam !== 'factory') {
-            detBoxMeshes.forEach((m) => { m.visible = false; });
-            detLabelObjs.forEach((o) => { o.visible = false; });
-        }
-        if (fam !== 'outdoor') planningLabelObjs.forEach((o) => { o.visible = false; });
-        if (fam === 'outdoor') outdoorGroup.position.set(0, 0, OUTDOOR_ENTRY_Z);
     }
 
     function animateRobot(t, speed) {
@@ -94,111 +92,135 @@ export function startDirector(deps) {
             a.pivot.rotation.z = Math.cos(t * 1.5 + a.phaseZ) * 0.06 + Math.cos(t * 18 + a.phaseZ) * 0.02;
         });
         const bp = t % 3.5;
-        let sy = 1.0;
-        if (bp < 0.1) sy = 0.05;
-        else if (bp > 0.4 && bp < 0.5 && t % 7.0 > 3.5) sy = 0.05;
+        const sy = bp < 0.1 || (bp > 0.4 && bp < 0.5 && t % 7.0 > 3.5) ? 0.05 : 1.0;
         eyesGroup.scale.y += (sy - eyesGroup.scale.y) * 0.4;
         eyesGroup.position.x = Math.sin(t * 1.2) * 0.12;
         eyesGroup.position.y = 0.15 + Math.cos(t * 0.8) * 0.03;
     }
 
-    function frameFactory(t) {
-        const { lidar, sem } = cur;
-        amrGroup.position.z = cur.amr;
-
-        const workersVisible = lidar < 0.3;
+    function animateWorkers(dt) {
         movingWorkers.forEach((w) => {
-            w.mesh.visible = workersVisible;
-            if (!workersVisible) return;
-            w.z += w.speed * 0.02;
+            w.z += w.speed * dt * 0.9;
             if (w.z > 60) w.z = -60;
             if (w.z < -60) w.z = 60;
             w.mesh.position.z = w.z;
-            const c = w.z * 3 + w.phase;
-            w.la.rotation.x = Math.sin(c) * 0.6;
-            w.ra.rotation.x = Math.sin(c + Math.PI) * 0.6;
-            w.ll.rotation.x = Math.sin(c + Math.PI) * 0.6;
-            w.rl.rotation.x = Math.sin(c) * 0.6;
-            w.mesh.position.y = Math.abs(Math.sin(c * 2)) * 0.05;
+            // keep the assembly bay clear while the robot is on the stand
+            const nearStand = Math.abs(w.mesh.position.x - STAND.x) < 7 && Math.abs(w.z - STAND.z) < 8;
+            w.mesh.visible = cur.lidar < 0.3 && !(nearStand && cur.s < 4);
         });
-
-        factoryMats.forEach((m) => { m.opacity = Math.min(1 - lidar + sem * 0.15, 1); });
-        ptMat.uniforms.uOpacity.value = lidar;
-        ptMat.uniforms.uSemBlend.value = sem;
-
-        const detVisible = sem > 0.01;
-        detBoxMeshes.forEach((m) => { m.visible = detVisible; });
-        detLabelObjs.forEach((o) => { o.visible = detVisible; });
-        if (detVisible) {
-            detBoxMats.forEach((m) => { m.opacity = sem; });
-            detLabelDivs.forEach((d) => { d.style.opacity = sem.toFixed(3); });
-        }
-
-        scene.background.lerpColors(BG_LIGHT, BG_DARK, lidar);
-        scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.015 + lidar * 0.02;
-        controls.target.set(0, cur.tY, cur.amr + cur.tZ);
     }
 
-    function frameOutdoor(t) {
-        amrGroup.position.z = OUTDOOR_ENTRY_Z + cur.amr;
-        scene.background.copy(BG_OUTDOOR);
-        scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.004;
+    const _c = new THREE.Color();
+    function applyWorld(t, dt) {
+        // robot pose on the route
+        const pose = route.at(cur.s);
+        amrGroup.position.set(pose.x, 0, pose.z);
+        amrGroup.rotation.set(0, pose.heading, 0);
+        cur.outside = clamp((pose.z - 104) / 14, 0, 1);
 
-        const sat = cur.sat;
-        satGroup.visible = sat > 0.01;
+        // hardware: stand stays in the hall; x-ray robot only while it's being built
+        hardwareGroup.visible = true;
+        hardwareGroup.position.set(STAND.x, 0, STAND.z);
+        hardwareGroup.scale.setScalar(0.85);
+        hwFloors.forEach((m) => { m.visible = false; });
+        const xr = cur.xray > 0.5;
+        xrayGroup.visible = xr;
+        amrGroup.visible = !xr;
+        if (xr) {
+            diskGroup.rotation.y += 0.004;
+            hwLidarSpin.rotation.y += 0.15;
+            hwSpinWheels.forEach((w) => { w.rotation.x -= 0.025; });
+            hwBlinkingLeds.forEach((l) => { l.mesh.material.emissiveIntensity = (Math.sin(t * 10 * l.speed + l.offset) + 1) / 2 > 0.8 ? 2 : 0; });
+        }
+        extras?.site?.update(dt, t, xr);
+
+        // hall + LiDAR + semantics
+        factoryGroup.visible = true;
+        siteGroup.visible = cur.lidar < 0.3;
+        factoryMats.forEach((m) => { m.opacity = Math.min(1 - cur.lidar + cur.sem * 0.15, 1); });
+        pointCloud.visible = cur.lidar > 0.01;
+        ptMat.uniforms.uOpacity.value = cur.lidar;
+        ptMat.uniforms.uSemBlend.value = cur.sem;
+        const det = cur.sem > 0.01;
+        detBoxMeshes.forEach((m) => { m.visible = det; });
+        detLabelObjs.forEach((o) => { o.visible = det; });
+        if (det) {
+            detBoxMats.forEach((m) => { m.opacity = cur.sem; });
+            detLabelDivs.forEach((d) => { d.style.opacity = cur.sem.toFixed(3); });
+        }
+        animateWorkers(dt);
+        if (factoryGroup.visible) extras?.factory?.update(dt);
+
+        // street, satellite, planning
+        outdoorGroup.visible = cur.outside > 0.01 || cur.sat > 0.01 || cur.plan > 0.01 || cur.twin > 0.01;
+        if (outdoorGroup.visible) extras?.outdoor?.update(dt);
+        const vx = pose.x, vz = pose.z - OUT_Z;
+        satGroup.visible = cur.sat > 0.01;
         signalLine.visible = satGroup.visible;
         if (satGroup.visible) {
-            const vLocalZ = cur.amr;
-            satGroup.position.set(12 * Math.sin(t * 0.3), 10 + 1.5 * Math.cos(t * 0.4), vLocalZ + 30);
+            satGroup.position.set(vx + 12 * Math.sin(t * 0.3), 11 + 1.5 * Math.cos(t * 0.4), vz + 26);
             satGroup.rotation.y += 0.005;
             satGroup.rotation.z = Math.sin(t * 0.5) * 0.1;
-            satGroup.scale.setScalar(4.5 * Math.max(sat, 0.001));
-            sigPositions[0] = 0; sigPositions[1] = 1.4; sigPositions[2] = vLocalZ;
-            sigPositions[3] = satGroup.position.x; sigPositions[4] = satGroup.position.y; sigPositions[5] = satGroup.position.z;
+            satGroup.scale.setScalar(4.5 * Math.max(cur.sat, 0.001));
+            sigPositions.set([vx, 1.4, vz, satGroup.position.x, satGroup.position.y, satGroup.position.z]);
             sigGeo.attributes.position.needsUpdate = true;
             signalLine.computeLineDistances();
-            signalLine.material.opacity = sat * 0.8;
+            signalLine.material.opacity = cur.sat * 0.8;
         }
-
-        const plan = cur.plan;
-        planningGroup.visible = plan > 0.01;
+        planningGroup.visible = cur.plan > 0.01;
+        planningLabelObjs.forEach((o) => { o.visible = planningGroup.visible; });
         if (planningGroup.visible) {
-            planningMats.forEach((m) => { m.opacity = plan; });
-            planningVolMats.forEach((m) => { m.opacity = plan * 0.15; });
-            planningLabels.forEach((l) => { l.style.opacity = (plan * 0.9).toFixed(3); });
-            planningLabelObjs.forEach((o) => { o.visible = true; });
-            fp.position.set(0, 0.04, cur.amr);
-        } else {
-            planningLabelObjs.forEach((o) => { o.visible = false; });
+            planningMats.forEach((m) => { m.opacity = cur.plan; });
+            planningVolMats.forEach((m) => { m.opacity = cur.plan * 0.15; });
+            planningLabels.forEach((l) => { l.style.opacity = (cur.plan * 0.9).toFixed(3); });
+            fp.position.set(vx, 0.04, vz);
+            fp.rotation.y = pose.heading;
         }
-        controls.target.set(0, cur.tY, amrGroup.position.z + cur.tZ);
+
+        // digital twin
+        twin.group.visible = cur.twin > 0.5;
+        twin.update(dt);
+
+        overlays.update(t, { graph: cur.graph, safety: cur.safety, x: pose.x, z: pose.z, dist: cur.s, heading: pose.heading });
+
+        // sky, fog and lighting
+        _c.copy(BG_LIGHT).lerp(BG_DARK, cur.lidar).lerp(SKY, cur.outside * (1 - cur.lidar)).lerp(AIR, cur.twin);
+        scene.background.copy(_c);
+        scene.fog.color.copy(_c);
+        scene.fog.density = lerp(lerp(0.012 + cur.lidar * 0.02, 0.0045, cur.outside), 0.0012, cur.twin);
+        const env = extras?.env ?? {};
+        scene.environment = (cur.outside > 0.5 || cur.twin > 0.5 ? env.city : xr ? env.studio : env.warehouse) ?? null;
+        scene.environmentIntensity = cur.twin > 0.5 ? 0.75 : cur.outside > 0.5 ? 0.7 : 0.55;
+        return pose;
     }
 
-    function frameHardware(t) {
-        scene.background.copy(BG.hardware);
-        scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.012;
-        diskGroup.rotation.y += 0.004;
-        hwLidarSpin.rotation.y += 0.15;
-        hwSpinWheels.forEach((w) => { w.rotation.x -= 0.025; });
-        hwBlinkingLeds.forEach((l) => {
-            const k = (Math.sin(t * 10 * l.speed + l.offset) + 1) / 2;
-            l.mesh.material.emissiveIntensity = k > 0.8 ? 2 : 0;
-        });
-        controls.target.set(0, cur.tY, cur.tZ);
+    const _fwd = new THREE.Vector3(), _side = new THREE.Vector3(), _want = new THREE.Vector3(), _look = new THREE.Vector3();
+    function frameCamera(key, pose, dt) {
+        const c = SCENES[key].cam;
+        if (c.mode === 'follow') {
+            _fwd.set(Math.sin(pose.heading), 0, Math.cos(pose.heading));
+            _side.set(_fwd.z, 0, -_fwd.x);
+            _want.set(pose.x, 0, pose.z).addScaledVector(_fwd, -c.back).addScaledVector(_side, c.side);
+            _want.y = c.up;
+            _look.set(pose.x, 0.8, pose.z).addScaledVector(_fwd, c.ahead);
+        } else {
+            orbitAngle += (reduceMotion ? 0 : c.spin) * dt;
+            const [lx, ly, lz] = c.look;
+            const ph = Math.PI * c.polar;
+            _look.set(lx, ly, lz);
+            _want.set(lx + c.r * Math.sin(ph) * Math.sin(orbitAngle), ly + c.r * Math.cos(ph), lz + c.r * Math.sin(ph) * Math.cos(orbitAngle));
+        }
+        // keep follow cameras inside the hall's walls
+        if (c.mode === 'follow' && pose.z < 108) _want.x = clamp(_want.x, -29, 29);
+        const k = first || reduceMotion ? 1 : 1 - Math.exp(-dt * (c.mode === 'aerial' ? 1.2 : 2.6));
+        camPos.lerp(_want, k);
+        camLook.lerp(_look, first || reduceMotion ? 1 : 1 - Math.exp(-dt * 4));
+        camera.position.copy(camPos);
+        camera.lookAt(camLook);
+        // cut-away: lift the roof whenever we look down from above it
+        roof.visible = camera.position.y < 13.6;
+        aimLight?.(camLook.x, 0, camLook.z);
     }
-
-    function frameConsole(t) {
-        scene.background.copy(BG.console);
-        scene.fog.color.copy(scene.background);
-        scene.fog.density = 0.018;
-        operator.tick(t);
-        controls.target.set(0, cur.tY, -10 + cur.tZ);
-    }
-
-    const FRAMES = { factory: frameFactory, outdoor: frameOutdoor, hardware: frameHardware, console: frameConsole };
 
     function tick() {
         requestAnimationFrame(tick);
@@ -207,82 +229,39 @@ export function startDirector(deps) {
         lastT = t;
 
         if (sim.isSimulationMode) {
-            // The sim sets up its own scene; re-establish ours when it ends.
-            family = null;
             veil.style.opacity = '0';
+            resetAfterSim = true;
             sim.tickSim(t);
             return;
         }
+        if (resetAfterSim) { resetAfterSim = false; first = true; twin.group.visible = false; }
 
         const { scene: key, f, visible } = journey.update();
-        if (!visible && family !== null) return;
+        if (!visible && !first) return;
 
-        const target = targetFor(key, f);
-        const fam = SCENES[key].family;
+        const tg = targets(key, f);
+        const k = first || reduceMotion ? 1 : 1 - Math.exp(-dt * 3.2);
+        const prevS = cur.s;
+        for (const p in tg) cur[p] = lerp(cur[p], tg[p], k);
+        // the x-ray swap is a cut, not a fade
+        cur.xray = tg.xray;
+        cur.twin = tg.twin;
 
-        // ── family changes: dip to the veil, swap, fade back ──────────────────
-        if (family === null) {
-            family = fam; showFamily(fam); Object.assign(cur, target);
-        } else if (fam !== family && !dipping) {
-            dipping = true; pendingKey = key;
-        }
-        if (dipping) {
-            veilAlpha = Math.min(1, veilAlpha + dt / (reduceMotion ? 0.01 : 0.28));
-            if (veilAlpha >= 1) {
-                const k = pendingKey !== key ? key : pendingKey;
-                family = SCENES[k].family;
-                showFamily(family);
-                Object.assign(cur, targetFor(k, f));
-                dipping = false;
-            }
-        } else {
-            veilAlpha = Math.max(0, veilAlpha - dt / (reduceMotion ? 0.01 : 0.45));
-        }
+        const pose = applyWorld(t, dt);
+        animateRobot(t, Math.min(0.12, Math.abs(cur.s - prevS) * 2.5));
+        frameCamera(key, pose, dt);
+        first = false;
+
+        veilAlpha = Math.max(0, veilAlpha - dt / (reduceMotion ? 0.01 : 0.6));
         veil.style.opacity = veilAlpha.toFixed(3);
 
-        // ── glide parameters ──────────────────────────────────────────────────
-        if (!dipping) {
-            const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 3.2);
-            for (const p in target) cur[p] = lerp(cur[p], target[p], k);
-        }
-
-        animateRobot(t, family === 'factory' || family === 'outdoor' ? 0.05 : 0);
-        FRAMES[family](t);
-        overlays.update(t, family === 'factory' ? { graph: cur.graph, safety: cur.safety, z: amrGroup.position.z } : {});
-        if (family === 'factory') extras?.factory?.update(dt);
-        if (family === 'outdoor') extras?.outdoor?.update(dt);
-        const [envName, envI] = ENV[family];
-        scene.environment = extras?.env?.[envName] ?? null;
-        scene.environmentIntensity = envI;
-        aimLight?.(controls.target.x, 0, controls.target.z);
-
-        controls.autoRotateSpeed = reduceMotion ? 0 : cur.spin;
-        controls.minDistance = controls.maxDistance = cur.r;
-        controls.minPolarAngle = controls.maxPolarAngle = Math.PI * cur.polar;
-        controls.update();
-
-        // Subtle breathing zoom; restored after render so OrbitControls stays clean
-        const saved = camera.position.clone();
-        const zoom = reduceMotion ? 1 : 1 + Math.sin(t * 0.4) * 0.05;
-        const offset = camera.position.clone().sub(controls.target).multiplyScalar(zoom);
-        camera.position.copy(controls.target).add(offset);
-        renderer.render(scene, camera);
-        labelRenderer.render(scene, camera);
-        camera.position.copy(saved);
+        render();
 
         if (!announced) { announced = true; dispatchEvent(new Event('stage:ready')); }
-
-        // Live readout in the stage corner, a few times a second
         if (hudPos && ++frameNo % 8 === 0) {
-            if (family === 'factory' || family === 'outdoor') {
-                const p = amrGroup.position;
-                hudPos.textContent = `x ${p.x.toFixed(2)}  z ${p.z.toFixed(2)}`;
-            } else if (family === 'hardware') {
-                const deg = ((THREE.MathUtils.radToDeg(diskGroup.rotation.y) % 360) + 360) % 360;
-                hudPos.textContent = `θ ${deg.toFixed(1)}°`;
-            } else {
-                hudPos.textContent = `t ${(t % 1000).toFixed(1)} s`;
-            }
+            hudPos.textContent = cur.xray > 0.5
+                ? `θ ${(((THREE.MathUtils.radToDeg(diskGroup.rotation.y) % 360) + 360) % 360).toFixed(1)}°`
+                : cur.twin > 0.5 ? '6 robots · live' : `x ${pose.x.toFixed(2)}  z ${pose.z.toFixed(2)}`;
         }
     }
 

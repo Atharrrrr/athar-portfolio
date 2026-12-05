@@ -11,7 +11,9 @@ A list of skills doesn't show how the parts of a robot fit together. A robot you
 
 ## The story
 
-The home page has one 3D stage that follows the journey as you scroll. A small director glides the camera and scene parameters between chapters, so warehouse to LiDAR to perception is one continuous shot, and fades between environments. Each chapter adds the visualisation that matters for it: the LiDAR view samples the warehouse into a point cloud and builds a pose graph behind the robot, with loop closures arcing back to earlier keyframes. Perception draws safety fields around the robot, and planning lays site rules over the road.
+The home page is one continuous world. The robot is assembled on a test stand in the hall (that's the x-ray view). It then drives off on a route planned with A* around the hall's real obstacles: the LiDAR view builds a pose graph behind it, and the perception view draws detections and safety fields. It rolls out of the loading door, across the yard and down the street, where the satellite link and the site's road rules appear. The finale rises to an aerial digital twin of the whole site, with the roof lifted and a fleet running jobs on their own A* routes.
+
+A small director turns each chapter into a position on the route, a camera move (orbit, follow or aerial) and a set of overlay weights, and glides between them as you scroll. The roof lifts automatically whenever the camera rises above it.
 
 ## The game: "Bring-up"
 
@@ -26,4 +28,4 @@ A six-level campaign that follows the robot up its stack. Each level is a small,
 
 ## Assets
 
-The environments use CC0 models from Kenney (factory, characters, vehicles, city kits) and CC0 HDRI lighting via @pmndrs/assets, originally from Poly Haven, toned down to match the site's palette. Credits are in `public/models/CREDITS.md`.
+The environments use CC0 models from Kenney (factory, characters, vehicles, and the road, industrial and commercial city kits) and CC0 HDRI lighting via @pmndrs/assets, originally from Poly Haven, toned down to match the site's palette. Credits are in `public/models/CREDITS.md`.

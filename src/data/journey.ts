@@ -122,7 +122,7 @@ export const chapters: Chapter[] = [
             'Wheeled robot, autonomous vehicle, humanoid: the platform changes, the questions don’t. Where am I, what’s around me, where do I go, how do I move, and can people trust it?',
         ],
         scene: 'simulation',
-        sceneLabel: 'System simulation',
+        sceneLabel: 'Digital twin · fleet',
         year: '2026',
         project: 'site-simulation',
     },

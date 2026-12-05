@@ -265,6 +265,8 @@ export function buildHardware(scene) {
     return {
         hardwareGroup,
         diskGroup,
+        xrayGroup,
+        hwFloors: [hwFloor, hwGrid],
         hwLidarSpin,
         hwSpinWheels,
         hwBlinkingLeds,

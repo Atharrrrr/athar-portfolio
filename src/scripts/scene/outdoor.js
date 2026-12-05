@@ -113,9 +113,7 @@ export function buildOutdoor(scene) {
     );
     roadGround.rotation.x = -Math.PI/2; roadGround.receiveShadow = true; outdoorGroup.add(roadGround);
 
-    [[-22,-30,16,24,18,0xf8fafc],[-22,5,16,30,18,0xe2e8f0],[-22,40,16,20,18,0xf1f5f9],
-     [ 22,-20,16,28,18,0xe8edf2],[ 22,15,16,22,18,0xdde6f0],[ 22,50,16,34,18,0xf0f4f8]
-    ].forEach(a => outdoorGroup.add(makeBuilding(...a)));
+    // (buildings come from the CC0 Kenney kits in site.js)
 
     for (let z = -50; z <= 70; z += 16) {
         outdoorGroup.add(makeLamp(-10, z));

@@ -36,7 +36,7 @@ function noiseTex(size, intensity, repeat) {
     return t;
 }
 
-function createFactoryFloorTex() {
+function createFactoryFloorTex(rx = 20, ry = 20) {
     const cv = document.createElement('canvas');
     cv.width = cv.height = 1024;
     const ctx = cv.getContext('2d');
@@ -57,7 +57,7 @@ function createFactoryFloorTex() {
     ctx.setLineDash([]);
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(20, 20);
+    t.repeat.set(rx, ry);
     return t;
 }
 
@@ -349,10 +349,11 @@ export function buildFactory(scene) {
 
     // Floor
     const floor = new THREE.Mesh(
-        new THREE.PlaneGeometry(400, 400),
-        new THREE.MeshStandardMaterial({ color: 0xffffff, map: createFactoryFloorTex(), roughness: 0.15, metalness: 0.1 })
+        new THREE.PlaneGeometry(64, 200),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, map: createFactoryFloorTex(3.2, 10), roughness: 0.15, metalness: 0.1 })
     );
     floor.rotation.x = -Math.PI / 2;
+    floor.position.z = 10;
     floor.receiveShadow = true;
     factoryGroup.add(floor);
 
@@ -360,7 +361,16 @@ export function buildFactory(scene) {
     const wallL = new THREE.Mesh(new THREE.BoxGeometry(1, 14, 200), wallMat); wallL.position.set(-32, 7,   0); addObs(wallL);
     const wallR = new THREE.Mesh(new THREE.BoxGeometry(1, 14, 200), wallMat); wallR.position.set( 32, 7,   0); addObs(wallR);
     const wallB = new THREE.Mesh(new THREE.BoxGeometry(64, 14, 1),  wallMat); wallB.position.set(  0, 7, -90); addObs(wallB);
-    const wallF = new THREE.Mesh(new THREE.BoxGeometry(64, 14, 1),  wallMat); wallF.position.set(  0, 7, 110); addObs(wallF);
+    // Front wall with a loading door (x 8..16, 7 m high) the robot drives out of
+    const wallFL = new THREE.Mesh(new THREE.BoxGeometry(40, 14, 1), wallMat); wallFL.position.set(-12, 7, 110); addObs(wallFL);
+    const wallFR = new THREE.Mesh(new THREE.BoxGeometry(16, 14, 1), wallMat); wallFR.position.set( 24, 7, 110); addObs(wallFR);
+    const wallFH = new THREE.Mesh(new THREE.BoxGeometry(8, 7, 1),   wallMat); wallFH.position.set( 12, 10.5, 110); factoryGroup.add(wallFH);
+
+    // Roof (hidden for top-down views); never casts shadows, so the hall stays lit
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(65, 0.5, 201), new THREE.MeshStandardMaterial({ color: 0xd9dbd8, roughness: 0.9 }));
+    roof.position.set(0, 14.25, 10);
+    roof.userData.noScan = true;
+    factoryGroup.add(roof);
 
     const pillarGeo     = new THREE.BoxGeometry(1.0, 14, 1.0);
     const beamGeo       = new THREE.BoxGeometry(16, 0.5, 0.5);
@@ -391,8 +401,10 @@ export function buildFactory(scene) {
             addObs(createStorageRack(16, 0, z + 3));  addObs(createStorageRack(16, 0, z + 9));
             addObs(createStorageRack(22, 0, z + 3));  addObs(createStorageRack(22, 0, z + 9));
             if (Math.random() > 0.3) addObs(createFloorPallet(19, 0, z + 6));
-            addObs(createStorageRack(-7.0, 0, z + 3)); addObs(createStorageRack(-7.0, 0, z + 9));
-            if (Math.random() > 0.5) addObs(createFloorPallet(6.5, 0, z + 6));
+            if (z !== -30) {   // z = -30 is the assembly bay
+                addObs(createStorageRack(-7.0, 0, z + 3)); addObs(createStorageRack(-7.0, 0, z + 9));
+                if (Math.random() > 0.5) addObs(createFloorPallet(6.5, 0, z + 6));
+            }
             if (z === -45) addObs(createPalletJack(-4, 0, z + 5, Math.PI/3));
             if (z === -60) addObs(createPalletJack(12, 0, z + 7, -Math.PI/4));
         }
@@ -468,6 +480,7 @@ export function buildFactory(scene) {
         const spd = (1.2 + Math.random() * 0.8) * dir;
         w.position.set(lx, 0, sz);
         w.rotation.y = dir > 0 ? 0 : Math.PI;
+        w.userData.worker = true;
         factoryGroup.add(w);
         movingWorkers.push({ mesh: w, la, ra, ll, rl, z: sz, speed: spd, phase: Math.random() * Math.PI * 2 });
     }
@@ -475,7 +488,9 @@ export function buildFactory(scene) {
     // ── LIDAR POINT CLOUD ──────────────────────────────────────────────────────
     scene.updateMatrixWorld(true);
     const ptPos = [], ptCol = [], ptColSem = [];
-    factoryGroup.traverse(obj => { if (obj.isMesh) sampleSurface(obj, ptPos, ptCol, ptColSem); });
+    // People move, so they are not baked into the static scan
+    const skip = (o) => { for (let q = o; q; q = q.parent) if (q.userData.worker || q.userData.noScan) return true; return false; };
+    factoryGroup.traverse(obj => { if (obj.isMesh && !skip(obj)) sampleSurface(obj, ptPos, ptCol, ptColSem); });
 
     // Dense ground-plane returns give the scan a realistic floor signature
     for (let i = 0; i < 10000; i++) {
@@ -503,7 +518,7 @@ export function buildFactory(scene) {
             void main() {
                 vColor = mix(lidarColor, colorSem, uSemBlend);
                 vec4 mv = modelViewMatrix * vec4(position, 1.0);
-                gl_PointSize = 0.09 * 300.0 / max(0.1, -mv.z);
+                gl_PointSize = 0.12 * 300.0 / max(0.1, -mv.z);
                 gl_Position  = projectionMatrix * mv;
             }
         `,
@@ -557,6 +572,7 @@ export function buildFactory(scene) {
         pointCloud,
         ptMat,
         collisionBoxes,
+        roof,
         detBoxMeshes,
         detBoxMats,
         detLabelDivs,
