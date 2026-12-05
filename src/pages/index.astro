@@ -220,6 +220,18 @@ const work = (await getCollection('projects'))
             </div>
         </div>
 
+        <div class="g-rotate" role="dialog" aria-modal="true" aria-labelledby="g-rotate-title">
+            <div class="g-rotate__card">
+                <div class="g-rotate__phone" aria-hidden="true"><span></span></div>
+                <h2 class="g-rotate__title" id="g-rotate-title">Turn your phone <em>sideways.</em></h2>
+                <p>The campaign is a full-screen 3D sim. It plays best in landscape.</p>
+                <div class="g-rotate__actions">
+                    <button class="g-btn g-btn--ink g-btn--lg" type="button" data-g-rotate-go>Rotate &amp; go full screen</button>
+                    <button class="g-btn g-btn--lg" type="button" data-g-rotate-skip>Play upright anyway</button>
+                </div>
+            </div>
+        </div>
+
         <div id="sim-controls">
             <button id="btn-w" class="sim-ctrl-btn" type="button" aria-label="Forward">↑</button>
             <button id="btn-a" class="sim-ctrl-btn" type="button" aria-label="Turn left">←</button>

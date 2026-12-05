@@ -20,6 +20,7 @@ const LOOP_GAP = 22, LOOP_RADIUS = 3;
 
 export default {
     id: 'map', layer: 'Localisation', title: 'Map it',
+    pad: 'drive',
     tagline: 'SLAM in the dark, with drift',
     time: 100, scoreLabel: 'Map score',
     brief: {

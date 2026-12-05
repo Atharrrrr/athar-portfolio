@@ -39,6 +39,7 @@ import { dressFactory, dressOutdoor } from './dressing.js';
 import { photorealFactory, photorealSite, photorealOutdoor } from './photoreal.js';
 import { initSimulation } from './simulation.js';
 import { BG_LIGHT, DETECTIONS } from './scene-data.js';
+import { TIER, isTouch } from './device.js';
 
 const journey = createJourney();
 
@@ -72,7 +73,8 @@ function initScene() {
     camera.position.set(30, 30, -60);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    let dpr = Math.min(devicePixelRatio, TIER.dprCap);
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -86,7 +88,6 @@ function initScene() {
     view.appendChild(labelRenderer.domElement);
 
     // Kept for the campaign, which steers the camera through controls.target
-    const isTouch = matchMedia('(pointer: coarse)').matches;
     const controls = new OrbitControls(camera, isTouch ? document.getElementById('sim-ui') : renderer.domElement);
     controls.enabled = false;
 
@@ -95,7 +96,7 @@ function initScene() {
     scene.add(ambient);
     const dirLight = new THREE.DirectionalLight(0xfff3e2, 1.6);
     dirLight.castShadow = true;
-    dirLight.shadow.mapSize.set(2048, 2048);
+    dirLight.shadow.mapSize.set(TIER.shadowSize, TIER.shadowSize);
     Object.assign(dirLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 90 });
     dirLight.shadow.bias = -0.0004;
     dirLight.shadow.normalBias = 0.02;
@@ -140,10 +141,27 @@ function initScene() {
     composer.addPass(gtao);
     composer.addPass(new OutputPass());
     const q = new URLSearchParams(location.search);
-    let aoOn = q.get('ao') === '1' || (!isTouch && innerWidth > 900 && q.get('ao') !== '0');
+    let aoOn = q.get('ao') === '1' || (!isTouch && !TIER.lite && innerWidth > 900 && q.get('ao') !== '0');
     let frames = 0, slow = 0;
+    // frame-rate guard: if frames keep arriving slower than ~30 fps, render at
+    // a lower resolution (down to 1x) rather than stutter
+    let lastFrame = 0, avgGap = 16, sinceDrop = 0;
+    function guard(now) {
+        const gap = now - lastFrame;
+        lastFrame = now;
+        if (gap > 250 || document.hidden) return; // paused, scrolled away or backgrounded
+        avgGap += (gap - avgGap) * 0.05;
+        if (++sinceDrop < 90) return;
+        if (avgGap > 34 && dpr > TIER.dprMin) {
+            dpr = Math.max(TIER.dprMin, +(dpr - 0.25).toFixed(2));
+            renderer.setPixelRatio(dpr);
+            composer.setPixelRatio?.(dpr);
+            sinceDrop = 0; avgGap = 24;
+        }
+    }
     function render() {
         const t0 = performance.now();
+        guard(t0);
         if (aoOn) composer.render(); else renderer.render(scene, camera);
         labelRenderer.render(scene, camera);
         // drop AO if it costs too much (keeps older GPUs smooth)

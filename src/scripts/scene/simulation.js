@@ -133,6 +133,14 @@ export function initSimulation(deps) {
         el.menu.hidden = name !== 'menu';
         el.brief.hidden = name !== 'brief';
         el.result.hidden = name !== 'result';
+        syncUi();
+    }
+
+    /** Expose the mode to CSS: the touch pad only shows in levels you drive. */
+    function syncUi() {
+        if (!el.ui) return;
+        el.ui.dataset.mode = mode;
+        if (mode === 'play' && level?.pad) el.ui.dataset.pad = level.pad; else delete el.ui.dataset.pad;
     }
 
     function openMenu() {
@@ -182,6 +190,7 @@ export function initSimulation(deps) {
         amrGroup.position.set(0, 0, 0);
         amrGroup.rotation.set(0, 0, 0);
         l.setup(ctx);
+        syncUi();
         lastTime = performance.now() / 1000;
         track('level-start', { level: l.title });
     }
@@ -235,7 +244,7 @@ export function initSimulation(deps) {
     const ndc = new THREE.Vector2();
     window.addEventListener('pointerdown', (e) => {
         if (!isSimulationMode || mode !== 'play' || !level?.pointer) return;
-        if (e.target.closest?.('.g-card, .g-modal, button, input, label, .g-board, #sim-controls')) return;
+        if (e.target.closest?.('.g-card, .g-modal, .g-rotate, button, input, label, .g-board, #sim-controls')) return;
         const r = renderer.domElement.getBoundingClientRect();
         ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
         ray.setFromCamera(ndc, camera);
@@ -263,8 +272,29 @@ export function initSimulation(deps) {
         track('game-open', { from: Number.isInteger(levelIndex) ? `level ${levelIndex + 1}` : 'campaign' });
     }
 
+    // ── phones: ask for landscape (CSS shows .g-rotate when held upright) ─────
+    const canLock = !!(document.documentElement.requestFullscreen && screen.orientation?.lock);
+    let wentFullscreen = false;
+    const rotateBtn = $('[data-g-rotate-go]');
+    if (rotateBtn) {
+        if (!canLock) rotateBtn.hidden = true;
+        rotateBtn.addEventListener('click', async () => {
+            try {
+                await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+                wentFullscreen = true;
+                await screen.orientation.lock('landscape');
+            } catch { /* not allowed here: rotating by hand still works */ }
+        });
+    }
+    $('[data-g-rotate-skip]')?.addEventListener('click', () => document.body.classList.add('rotate-ok'));
+
     function exitSim() {
         if (!isSimulationMode) return;
+        if (wentFullscreen && document.fullscreenElement) {
+            try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
+            document.exitFullscreen().catch(() => {});
+        }
+        wentFullscreen = false;
         teardownLevel();
         setModal(null);
         isSimulationMode = false;

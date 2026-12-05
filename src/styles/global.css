@@ -217,6 +217,17 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
     .stage__drive { right: 10px; bottom: 10px; height: 32px; }
 }
 
+/* Phone held sideways: back to the side-by-side split (text left, stage right) */
+@media (max-width: 960px) and (max-height: 520px) and (orientation: landscape) {
+    .journey { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 18px; width: calc(100% - max(24px, env(safe-area-inset-left) + env(safe-area-inset-right) + 16px)); }
+    .journey__stage { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--nav-h) + 6px); height: calc(100svh - var(--nav-h) - 12px); padding: 0; background: none; }
+    .journey__text { grid-column: 1; grid-row: 1; padding: 0 0 0 22px; }
+    .journey__rail { left: 0; }
+    .step { min-height: calc(100svh - var(--nav-h)); padding: 28px 0 44px; justify-content: center; }
+    .hero { justify-content: flex-start; padding-top: calc(var(--nav-h) + 14px); }
+    .hero__title { font-size: clamp(1.9rem, 1rem + 3vw, 2.5rem); }
+}
+
 /* CSS2D labels drawn by the scene modules */
 .det-label {
     padding: 2px 7px 3px; border-radius: 3px 3px 0 0; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.04em;
@@ -233,7 +244,11 @@ em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spa
    Free drive: the stage goes full screen
    ───────────────────────────────────────────────────────────────────────────── */
 #sim-ui { position: fixed; inset: 0; z-index: 500; display: none; pointer-events: none; }
-@media (pointer: coarse) { #sim-ui { pointer-events: auto; touch-action: none; } .sim-touch-hint { display: block !important; } }
+@media (pointer: coarse) {
+    #sim-ui { pointer-events: auto; touch-action: none; } .sim-touch-hint { display: block !important; }
+    /* panels and dialogs still scroll with a finger */
+    #sim-ui .g-panel, #sim-ui .g-modal, #sim-ui .g-compare, #sim-ui .g-rotate { touch-action: pan-y; overscroll-behavior: contain; }
+}
 body.sim-active #sim-ui { display: block; }
 body.sim-active { overflow: hidden; }
 body.sim-active .journey__stage { position: fixed; inset: 0; width: 100%; height: 100%; align-self: stretch; top: 0; padding: 0; z-index: 450; }
@@ -250,7 +265,13 @@ body.sim-active .stage__hud, body.sim-active .stage__drive, body.sim-active .nav
 .sim-telemetry { font-family: var(--mono); font-size: 0.74rem; color: var(--muted); margin-top: 8px; }
 .sim-telemetry span { color: var(--ink); }
 #sim-controls { position: absolute; right: 24px; bottom: 24px; display: none; grid-template-columns: repeat(3, 64px); grid-template-rows: repeat(2, 64px); gap: 8px; }
-@media (pointer: coarse) { #sim-controls { display: grid; } .sim-keys { display: none; } }
+/* the touch pad only appears in levels you drive (data-pad is set by simulation.js) */
+@media (pointer: coarse) {
+    #sim-ui[data-pad] #sim-controls { display: grid; }
+    #sim-ui[data-pad='steer'] #btn-w, #sim-ui[data-pad='steer'] #btn-s { visibility: hidden; }
+    .sim-keys, .g-btn kbd { display: none; }
+    .g-port { r: 15; } .g-port:hover { r: 15; }
+}
 #btn-w { grid-column: 2; grid-row: 1; } #btn-a { grid-column: 1; grid-row: 2; } #btn-s { grid-column: 2; grid-row: 2; } #btn-d { grid-column: 3; grid-row: 2; }
 .sim-ctrl-btn { border-radius: 16px; background: rgba(255, 255, 255, 0.85); border: 1px solid var(--line); font-size: 1.4rem; user-select: none; -webkit-user-select: none; touch-action: none; }
 .sim-ctrl-btn:active { background: var(--ink); color: var(--paper); }
@@ -673,3 +694,112 @@ body.sim-active .stage__hud, body.sim-active .stage__drive, body.sim-active .nav
 .g-compare__note .k { display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: -4px; }
 .k--grid { background: #2563eb; } .k--any { background: #10b981; } .k--samp { background: #d946ef; }
 @media (max-width: 760px) { .g-compare { top: 120px; } .g-algos__fam { grid-template-columns: 1fr; gap: 3px; } .g-algos__fam > span { padding: 0; } }
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Phones
+   ───────────────────────────────────────────────────────────────────────────── */
+
+/* "Turn your phone sideways": only on a phone held upright, in a game */
+.g-rotate {
+    position: absolute; inset: 0; z-index: 5; display: none; place-items: center; padding: 24px; pointer-events: auto;
+    background: rgba(246, 246, 243, 0.97);
+}
+.g-rotate__card { width: min(360px, 100%); text-align: center; }
+.g-rotate__title { font-size: 2rem; line-height: 1.05; letter-spacing: -0.045em; font-weight: 600; margin: 28px 0 10px; }
+.g-rotate__card p { color: var(--ink-2); }
+.g-rotate__actions { display: grid; gap: 10px; margin-top: 26px; }
+.g-rotate__actions .g-btn { width: 100%; justify-content: center; }
+.g-rotate__actions [hidden] { display: none; }
+.g-rotate__phone {
+    width: 58px; height: 96px; margin: 0 auto; border: 3px solid var(--ink); border-radius: 14px; position: relative;
+    animation: g-rotate 2.6s var(--ease) infinite;
+}
+.g-rotate__phone span { position: absolute; left: 50%; bottom: 6px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: var(--ink); }
+@keyframes g-rotate { 0%, 20% { transform: rotate(0); } 45%, 75% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+@media (prefers-reduced-motion: reduce) { .g-rotate__phone { animation: none; transform: rotate(-90deg); } }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 600px) {
+    body.sim-active:not(.rotate-ok) .g-rotate { display: grid; }
+}
+
+/* Modals that are taller than the screen scroll instead of losing their top */
+.g-modal { display: flex; }
+.g-modal__card { margin: auto; }
+
+/* Landscape phone: short screens get a compact HUD */
+@media (max-height: 520px) and (orientation: landscape) {
+    .g-top { top: 8px; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); }
+    /* status: one compact block, name and objective left, timer and score right */
+    .g-status {
+        min-width: 0; max-width: min(360px, 46vw); padding: 8px 12px; border-radius: 14px;
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: center;
+    }
+    .g-status__layer, .g-status__title, .g-status__objective { grid-column: 1; }
+    .g-status__layer { font-size: 0.62rem; }
+    .g-status__title { font-size: 0.98rem; margin-top: 0; line-height: 1.2; }
+    .g-status__objective { display: block; font-size: 0.72rem; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .g-status__row { grid-column: 2; grid-row: 1 / 4; margin: 0; flex-direction: column; align-items: flex-end; gap: 2px; }
+    .g-timer { font-size: 1.25rem; }
+    .g-score { font-size: 0.74rem; }
+    .g-btn { height: 34px; padding: 0 12px; font-size: 0.8rem; }
+    .g-btn--lg { height: 40px; padding: 0 16px; font-size: 0.86rem; }
+
+    .g-panel {
+        left: max(8px, env(safe-area-inset-left)); bottom: 8px; top: auto;
+        width: min(340px, 44vw); max-height: calc(100% - 92px); padding: 10px 12px; border-radius: 14px; font-size: 0.82rem;
+    }
+    .g-panel--board { width: auto; max-width: calc(100% - 16px); max-height: calc(100% - 92px); }
+    .g-panel--board .g-board__svg { height: calc(100dvh - 130px); width: auto; max-width: 100%; margin: 0 auto; }
+    .g-nn { width: auto; max-width: 100%; max-height: 104px; margin: 0 auto; display: block; }
+    .g-steps { margin-bottom: 6px; }
+    .g-steps li { height: 26px; font-size: .74rem; }
+    .g-diag__head { margin-bottom: 6px; }
+    .g-diag { gap: 4px; }
+    .g-diag__row { grid-template-columns: 34px minmax(0,1fr) 60px 70px; padding: 4px 8px; }
+    .g-diag__row canvas { height: 20px; }
+    .g-diag__tele { display: none; }
+    .g-diag__btn { height: 28px; }
+    .g-panel--orders { width: min(360px, 48vw); }
+    .g-label { margin-bottom: 6px; font-size: 0.7rem; }
+    .g-blurb { display: none; }
+    .g-buttons { margin-top: 8px; gap: 6px; }
+    .g-stats { margin-top: 8px; padding-top: 8px; }
+    .g-battery { margin-top: 8px; }
+    .g-plot { max-height: 90px; margin-top: 8px; }
+
+    #sim-controls { right: max(12px, env(safe-area-inset-right)); bottom: 12px; grid-template-columns: repeat(3, 54px); grid-template-rows: repeat(2, 54px); gap: 6px; }
+    .sim-ctrl-btn { border-radius: 14px; font-size: 1.2rem; }
+    .g-minimap { width: 112px; height: 168px; top: 56px; bottom: auto; right: max(8px, env(safe-area-inset-right)); }
+    .g-alert { bottom: 10px; font-size: 0.78rem; padding: 7px 12px; }
+    .g-toast { top: 10px; font-size: 0.8rem; }
+
+    .g-modal { padding: 10px; }
+    .g-modal__card { padding: 18px 22px; border-radius: 18px; }
+    .g-modal__title { font-size: 1.45rem; margin-bottom: 8px; }
+    .g-modal__card p { font-size: 0.86rem; }
+    .g-howto { font-size: 0.8rem; gap: 6px; margin: 0; padding: 0; border: 0; }
+    .g-modal__actions { margin-top: 12px; }
+    /* level brief: text on the left, how-to on the right */
+    [data-g-brief] .g-modal__card {
+        width: min(860px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 26px;
+        grid-template-areas: 'label how' 'title how' 'text how' 'acts how'; align-content: start;
+    }
+    [data-g-brief] .g-label { grid-area: label; }
+    [data-g-brief] .g-modal__title { grid-area: title; }
+    [data-g-brief] .g-modal__card > p:not(.g-label) { grid-area: text; }
+    [data-g-brief] .g-howto { grid-area: how; padding-left: 22px; border-left: 1px solid var(--line); align-self: center; }
+    [data-g-brief] .g-modal__actions { grid-area: acts; }
+    /* level menu: four compact columns */
+    .g-menu__head { margin-bottom: 10px; }
+    .g-levels { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .g-lvl { padding: 10px 12px; border-radius: 12px; }
+    .g-lvl__title { font-size: 0.98rem; }
+    .g-lvl__tag { display: none; }
+    .g-lvl__stars { margin-top: 4px; font-size: 0.8rem; }
+    .g-modal__card .g-stars, .g-final span { font-size: 1.9rem; }
+    /* planning lab */
+    .g-algos { gap: 3px; }
+    .g-algos__fam { grid-template-columns: 58px 1fr; gap: 6px; }
+    .g-algos__fam > span { padding-top: 5px; font-size: .62rem; }
+    .g-algos button { height: 26px; padding: 0 8px; font-size: .74rem; }
+    .g-compare { top: 8px; right: max(8px, env(safe-area-inset-right)); width: min(440px, 52vw); max-height: calc(100% - 16px); padding: 10px 12px; font-size: .8rem; }
+}

@@ -18,6 +18,7 @@ const C = { cost: [96, 104, 120, 46], seen: [56, 189, 248, 58], front: [124, 58,
 
 export default {
     id: 'deliver', layer: 'Planning', title: 'Deliver it',
+    pad: 'drive',
     tagline: '11 planners, spills, people, battery',
     time: 90, scoreLabel: 'Delivered',
     brief: {

@@ -85,6 +85,7 @@ function createNet() {
 
 export default {
     id: 'teach', layer: 'AI · learning', title: 'Teach it',
+    pad: 'steer',
     tagline: 'Behaviour cloning: train a neural net to drive',
     time: null, scoreLabel: 'Laps',
     brief: {

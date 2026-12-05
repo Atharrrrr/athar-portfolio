@@ -25,9 +25,12 @@ export function createJourney() {
     }
 
     let active = -1;
+    // phones held upright stack the stage above the text; sideways they split
+    const narrow = matchMedia('(max-width: 900px)');
+    const sideways = matchMedia('(max-height: 520px) and (orientation: landscape)');
 
     function update() {
-        const line = innerHeight * (innerWidth <= 900 ? 0.74 : 0.5);
+        const line = innerHeight * (narrow.matches && !sideways.matches ? 0.74 : 0.5);
         let i = 0;
         for (let k = 0; k < steps.length; k++) {
             if (steps[k].getBoundingClientRect().top <= line) i = k;

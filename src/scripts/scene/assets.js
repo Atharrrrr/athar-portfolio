@@ -15,16 +15,50 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
+import { TIER } from './device.js';
 
 const ROOT = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/`;
 const BASE = `${ROOT}models/`;
 const gltfLoader = new GLTFLoader();
 const cache = new Map();
 
+const TEX_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
+const shrunk = new WeakSet();
+/**
+ * On lite devices, redraw every texture of a loaded model at no more than
+ * TIER.maxTexture px. A 1K RGBA texture costs ~5.6 MB of GPU memory with
+ * mipmaps; at 512 px it's ~1.4 MB, which keeps phones well inside their
+ * memory budget (and iOS Safari from reloading the tab).
+ */
+function shrinkTextures(root) {
+    const max = TIER.maxTexture;
+    if (!Number.isFinite(max)) return;
+    root.traverse((o) => {
+        if (!o.isMesh) return;
+        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+            for (const slot of TEX_SLOTS) {
+                const t = m?.[slot];
+                const img = t?.image;
+                if (!img || shrunk.has(t) || !(img.width > max || img.height > max)) continue;
+                shrunk.add(t);
+                const k = max / Math.max(img.width, img.height);
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.width * k));
+                c.height = Math.max(1, Math.round(img.height * k));
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                img.close?.();
+                t.image = c;
+                t.anisotropy = Math.min(t.anisotropy || 1, TIER.anisotropy);
+                t.needsUpdate = true;
+            }
+        }
+    });
+}
+
 /** Load a glTF once; resolves to the parsed gltf (scene + animations). */
 export function loadModel(path) {
     if (!cache.has(path)) {
-        cache.set(path, new Promise((resolve, reject) => gltfLoader.load(BASE + path, resolve, undefined, reject)));
+        cache.set(path, new Promise((resolve, reject) => gltfLoader.load(BASE + path, (g) => { shrinkTextures(g.scene); resolve(g); }, undefined, reject)));
     }
     return cache.get(path);
 }
@@ -101,7 +135,7 @@ export function pbrMaterial(key, repeat = [1, 1], extra = {}) {
         const t = texLoader.load(`${ROOT}textures/${key}_${suffix}.jpg`);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
         t.repeat.set(repeat[0], repeat[1]);
-        t.anisotropy = 8;
+        t.anisotropy = TIER.anisotropy;
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         return t;
     };
